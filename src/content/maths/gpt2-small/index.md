@@ -1,6 +1,6 @@
 ---
-title: 'Hadamard and Monarch: Compressing GPT-2 Small'
-description: 'Using the Fast Walsh-Hadamard Transform to clear activation outliers for 4-bit quantization, and Monarch block-diagonal factorizations to compress dense layers with outlier-free factors.'
+title: 'compressing gpt 2 small to be even smaller'
+description: 'yayayayay'
 date: 2026-12-05
 tags: ['algorithms', 'machine-learning', 'llm']
 image: './cover.png'
@@ -8,11 +8,11 @@ pinned: false
 draft: false
 ---
 
-_Originally written by [Ethan TS. Liu](https://xn--rss.to/hadamard-monarch) ([code on GitHub](https://github.com/ethantsliu/hadamard-monarch)), June 24, 2026._
-
 ---
 
-This post walks through how we can use two tools to make GPT-2 small *smaller*. The first is the [Hadamard transform](https://en.wikipedia.org/wiki/Hadamard_transform), which clears out the outliers that wreck low-bit quantization. The second is the [Monarch matrix](https://arxiv.org/abs/2204.00595), a structured replacement for a dense layer that uses far fewer parameters.
+I had a random bout of nostalgia, and was fiddling around with very early scale models when I got a notification for a new 3blue1brown video on compression. This gave me an idea to try my hand at pushing the "smallness" of gpt 2 small to its limit. After about 2 weeks of trying, here my results.
+
+We utitlize 2 tools while working on this project: the first is the [Hadamard transform](https://en.wikipedia.org/wiki/Hadamard_transform), which clears out the outliers that wreck low-bit quantization. The second is the [Monarch matrix](https://arxiv.org/abs/2204.00595), a structured replacement for a dense layer that uses far fewer parameters.
 
 ![Building the Walsh-Hadamard matrix](./fig_01_hadamard_build.svg)
 
@@ -65,7 +65,7 @@ Let's look at GPT-2 small's matrices more closely. Rotating drops a layer's inco
 
 ## Quantizing the whole model
 
-For the data, we use Project Gutenberg. Quantization needs no training (we round the weights and activations after the fact and just measure how much quality we lose), so here we only need text to test on. Let's use *Alice in Wonderland* (circa 45k tokens).
+For the data, we use Project Gutenberg. Quantization needs no training (we round the weights and activations after the fact and just measure how much quality we lose), so here we only need text to test on. Let's use _Alice in Wonderland_ (circa 45k tokens).
 
 Quantizing only the weights in the rotated basis barely changes end-to-end quality (the `W4` row below, a factor of $1.3$), even though it cuts weight error much more. The gain comes from quantizing the activations in the rotated, low-incoherence basis instead. Methods such as QuaRot and QuIP# do not rotate the weight and then rotate back. Instead, they rotate the shared input dimension that the matmul sums over, the one the activation outliers live on. Since $H$ is orthonormal, rotating the activations along this axis and the weights back along it cancels inside the matmul, so the output is unchanged, but both the activations and the weights are now low-incoherence and quantize well.
 
@@ -73,12 +73,12 @@ Quantizing only the weights in the rotated basis barely changes end-to-end quali
 
 Perplexity of GPT-2 small on text, with full precision at $29$. Here, `WxAy` means $x$-bit quantization for the weights and $y$-bit for the activations:
 
-| regime | baseline | + Hadamard | improvement |
-| :--- | ---: | ---: | ---: |
-| W8A8 | 29.4 | 29.2 | 1× |
-| W4 (weight-only) | 48.6 | 37.6 | 1.3× |
-| W8A4 | 1842 | 51 | 36× |
-| W4A4 | 2152 | 94 | 23× |
+| regime           | baseline | + Hadamard | improvement |
+| :--------------- | -------: | ---------: | ----------: |
+| W8A8             |     29.4 |       29.2 |          1× |
+| W4 (weight-only) |     48.6 |       37.6 |        1.3× |
+| W8A4             |     1842 |         51 |         36× |
+| W4A4             |     2152 |         94 |         23× |
 
 Four-bit activations make the model unusable, with perplexity near $1800$. The rotation brings it back to $51$, at a cost of $\mathcal{O}(n \log n)$ and no extra parameters. The rest of the table shows where the trick runs out. At 8-bit there are no outliers to fight, so the rotation is neutral. Weight-only quantization is only mildly helped, because the activations, which are the real problem, are left untouched.
 
@@ -94,7 +94,7 @@ First, why do we even want this to reach globally? The whole point of a dense la
 
 If this feels familiar to the reader, it is the same factorization the Fast Fourier Transform uses: mix down the columns, shuffle, then mix across the rows. Monarch just swaps the FFT's fixed butterflies for learnable dense blocks. Each block-diagonal holds about $n\sqrt{n}$ entries instead of $n^2$, so a $1024 \times 1024$ weight needs roughly $2 \times 1024 \times 32 \approx 65\text{k}$ parameters instead of a million! Splitting into $\sqrt{n}$ blocks is just the natural choice. In general we can use any number of blocks $b$ per factor, and the two factors then hold about $2n^2 / b$ entries, so fewer and larger blocks keep more parameters and fit the dense weight more closely. Naturally, there's a catch. Not every dense matrix can be written this way, so fitting a Monarch to a trained weight is only an approximation. We'll measure exactly how good that approximation is, and what it costs the model.
 
-Let's trace it on a length-4 vector, with arbitrary *learned* blocks rather than the fixed $\pm 1$ of a Hadamard. $R$ mixes each row of the grid by its own $2 \times 2$, we transpose, $L$ mixes each row again, and we transpose back. Here $R$ uses `[[1, 2], [3, 1]]` and `[[2, 1], [1, 2]]` on the two rows, and $L$ uses `[[1, 1], [2, 1]]` and `[[1, 2], [1, 1]]`:
+Let's trace it on a length-4 vector, with arbitrary _learned_ blocks rather than the fixed $\pm 1$ of a Hadamard. $R$ mixes each row of the grid by its own $2 \times 2$, we transpose, $L$ mixes each row again, and we transpose back. Here $R$ uses `[[1, 2], [3, 1]]` and `[[2, 1], [1, 2]]` on the two rows, and $L$ uses `[[1, 1], [2, 1]]` and `[[1, 2], [1, 1]]`:
 
 ![Worked Monarch example mapping the vector [1, 2, 3, 4] to [15, 27, 20, 16]](./fig_08_monarch_example.svg)
 
@@ -110,7 +110,7 @@ There are then two ways to actually get the blocks. We can train them from scrat
 
 One thought you might have is that rotating the input before fitting a Monarch would help, but fitting one of GPT-2 small's MLP weights with and without a Hadamard pre-rotation gives the same error. The reason is that a fixed rotation cannot make a target any easier for a structured family to fit: fitting $\text{Monarch}(Hx)$ to $W$ is the same as fitting $\text{Monarch}$ to $WH^T$, which is no more "Monarch-shaped" than $W$ itself.
 
-Monarch, unlike the quantization above, needs training. Let's keep *Alice in Wonderland*, but we now also need training text, so we fine-tune on six other Project Gutenberg books (circa 1M tokens).
+Monarch, unlike the quantization above, needs training. Let's keep _Alice in Wonderland_, but we now also need training text, so we fine-tune on six other Project Gutenberg books (circa 1M tokens).
 
 ![Perplexity recovery when fine-tuning Monarch MLP (58%)](./fig_09_monarch_finetune.svg)
 
@@ -140,7 +140,7 @@ This holds for the whole model, not just a single layer. We replace all MLPs wit
 
 ![Perplexity comparison: dense vs Monarch 60% vs Monarch 4-bit 60%](./fig_13_data_aware_perplexity.svg)
 
-Held-out perplexity on *Alice in Wonderland* goes from $29$ for the dense model to $46$ for the data-aware Monarch at $60\%$ of parameters, and to $48$ once the factors are 4-bit, with no rotation. The $46$ beats the $97$ from the earlier section, but two things changed, not one: this run is data-aware and at a looser budget (the factors here use $b = 8$ blocks each instead of the earlier $b = 16$, and since each factor holds about $2n^2 / b$ entries, fewer and larger blocks keep about $1.7$ times the factor parameters), so part of the gain is just the extra budget. The equal-budget comparison earlier isolates the fit, where the effect is the factor of about $2.8$ above. The 4-bit step adds almost nothing, so the structured and low-bit compressions compose.
+Held-out perplexity on _Alice in Wonderland_ goes from $29$ for the dense model to $46$ for the data-aware Monarch at $60\%$ of parameters, and to $48$ once the factors are 4-bit, with no rotation. The $46$ beats the $97$ from the earlier section, but two things changed, not one: this run is data-aware and at a looser budget (the factors here use $b = 8$ blocks each instead of the earlier $b = 16$, and since each factor holds about $2n^2 / b$ entries, fewer and larger blocks keep about $1.7$ times the factor parameters), so part of the gain is just the extra budget. The equal-budget comparison earlier isolates the fit, where the effect is the factor of about $2.8$ above. The 4-bit step adds almost nothing, so the structured and low-bit compressions compose.
 
 The two Monarch fits also start from very different places. Fit naively to the weights, the model began near $20{,}000$ perplexity (the earlier section); fit data-aware on its real activations, it begins around $680$. Matching the real activations gets it most of the way there before any fine-tuning, which is why its curve below starts so much lower than the naive one did.
 
@@ -152,7 +152,7 @@ The dense model drops from $29$ to $17$ on text, so there is definitely some in-
 
 The data-aware fitting idea is not mine, but borrowed from DRONE, ASVD, and ProcrustesGPT. The new idea is the measurement that Monarch factors intrinsically have low incoherence and so need no rotation, and that data-aware fitting of an exact Monarch composes with factor quantization. Low factor incoherence is partly expected anyway. Outliers in large models are an emergent property of training at scale, and a small factor fit in a few hundred steps has no reason to grow them. What is actually interesting is just that a structured map can reproduce an outlier-heavy dense layer with outlier-free factors.
 
-Thanks for reading, and I hope to see you again next time!
+i honestly had a blast working on this, and it's definitely something I'll come back to and work on even more in the future :>
 
 ---
 
