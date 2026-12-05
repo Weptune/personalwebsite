@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" aria-label="perplexity (log)" class="chart" role="img" viewBox="0 0 680 340">
+<style>
+  svg { font-family: 'Geist', 'Inter', system-ui, -apple-system, sans-serif; }
+  text { fill: #f4f4f5; }
+  .ax { stroke: #71717a; stroke-width: 1; }
+  .grid { stroke: #71717a; stroke-width: 0.5; opacity: 0.28; }
+  .tick { font-size: 12px; fill: #a1a1aa; }
+  .lbl { font-size: 13px; fill: #a1a1aa; }
+  .vlbl { font-size: 12px; fill: #f4f4f5; }
+  .b1 { fill: #52525b; }
+  .b2 { fill: #e4e4e7; }
+  .b3 { fill: #e4e4e7; opacity: 0.45; }
+  .l1 { stroke: #f4f4f5; stroke-width: 1.5; fill: none; }
+  .l2 { stroke: #a5b4fc; stroke-width: 1.8; fill: none; }
+  .dash { stroke-dasharray: 6 4; }
+  rect.l1 { fill: #f4f4f5; stroke: none; }
+  rect.l2 { fill: #a5b4fc; stroke: none; }
+  .d1 { fill: #f4f4f5; }
+  .d2 { fill: #a5b4fc; }
+  .fpline { stroke: #71717a; stroke-width: 1; stroke-dasharray: 6 4; }
+  .lden { stroke: #71717a; stroke-width: 1.5; fill: none; stroke-dasharray: 6 4; }
+  rect.lden { fill: #71717a; stroke: none; }
+  .dden { fill: #71717a; }
+</style>
+<rect width="680" height="340" rx="8" fill="#0b0b12" stroke="#27272a" stroke-width="1"/><line class="ax" x1="60" x2="60" y1="44" y2="286"></line><line class="ax" x1="60" x2="662" y1="286" y2="286"></line><line class="grid" x1="60" x2="662" y1="230.4" y2="230.4"></line><text class="tick" text-anchor="end" x="55" y="233.4">100</text><line class="grid" x1="60" x2="662" y1="150.8" y2="150.8"></line><text class="tick" text-anchor="end" x="55" y="153.8">1000</text><line class="grid" x1="60" x2="662" y1="71.2" y2="71.2"></line><text class="tick" text-anchor="end" x="55" y="74.2">10000</text><text class="lbl" text-anchor="middle" transform="rotate(-90 15 165.0)" x="15" y="165.0">perplexity (log)</text><rect class="l2" height="11" rx="2" width="11" x="64" y="11"></rect><text class="tick" x="79" y="20">Monarch MLP (58%)</text><text class="tick" text-anchor="middle" x="60.0" y="301.0">0</text><text class="tick" text-anchor="middle" x="232.0" y="301.0">200</text><text class="tick" text-anchor="middle" x="404.0" y="301.0">400</text><text class="tick" text-anchor="middle" x="576.0" y="301.0">600</text><text class="lbl" text-anchor="middle" x="361.0" y="332">fine-tuning steps</text><line class="fpline" x1="60" x2="662" y1="273.0" y2="273.0"></line><text class="tick" text-anchor="end" x="662" y="270.0">full GPT-2 small 29</text><path class="l2" d="M 60.0 46.7 L 189.0 217.8 L 318.0 228.1 L 447.0 230.0 L 576.0 231.4"></path><circle class="d2" cx="60.0" cy="46.7" r="2.4"></circle><circle class="d2" cx="189.0" cy="217.8" r="2.4"></circle><circle class="d2" cx="318.0" cy="228.1" r="2.4"></circle><circle class="d2" cx="447.0" cy="230.0" r="2.4"></circle><circle class="d2" cx="576.0" cy="231.4" r="2.4"></circle><text class="vlbl" text-anchor="start" x="66.0" y="50.7">≈20,000</text><text class="vlbl" text-anchor="end" x="574.0" y="226.4">97</text></svg>

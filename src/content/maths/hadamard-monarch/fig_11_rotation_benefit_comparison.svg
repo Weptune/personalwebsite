@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" aria-label="4-bit error reduction from the rotation, dense versus Monarch factors" class="chart" role="img" viewBox="0 0 680 340">
+<style>
+  svg { font-family: 'Geist', 'Inter', system-ui, -apple-system, sans-serif; }
+  text { fill: #f4f4f5; }
+  .ax { stroke: #71717a; stroke-width: 1; }
+  .grid { stroke: #71717a; stroke-width: 0.5; opacity: 0.28; }
+  .tick { font-size: 12px; fill: #a1a1aa; }
+  .lbl { font-size: 13px; fill: #a1a1aa; }
+  .vlbl { font-size: 12px; fill: #f4f4f5; }
+  .b1 { fill: #52525b; }
+  .b2 { fill: #e4e4e7; }
+  .b3 { fill: #e4e4e7; opacity: 0.45; }
+  .l1 { stroke: #f4f4f5; stroke-width: 1.5; fill: none; }
+  .l2 { stroke: #a5b4fc; stroke-width: 1.8; fill: none; }
+  .dash { stroke-dasharray: 6 4; }
+  rect.l1 { fill: #f4f4f5; stroke: none; }
+  rect.l2 { fill: #a5b4fc; stroke: none; }
+  .d1 { fill: #f4f4f5; }
+  .d2 { fill: #a5b4fc; }
+  .fpline { stroke: #71717a; stroke-width: 1; stroke-dasharray: 6 4; }
+  .lden { stroke: #71717a; stroke-width: 1.5; fill: none; stroke-dasharray: 6 4; }
+  rect.lden { fill: #71717a; stroke: none; }
+  .dden { fill: #71717a; }
+</style>
+<rect width="680" height="340" rx="8" fill="#0b0b12" stroke="#27272a" stroke-width="1"/><line class="ax" x1="60" x2="60" y1="44" y2="286"></line><line class="ax" x1="60" x2="662" y1="286" y2="286"></line><line class="grid" x1="60" x2="662" y1="270.9" y2="270.9"></line><text class="tick" text-anchor="end" x="55" y="273.9">0.9</text><line class="grid" x1="60" x2="662" y1="210.4" y2="210.4"></line><text class="tick" text-anchor="end" x="55" y="213.4">1.1</text><line class="grid" x1="60" x2="662" y1="149.9" y2="149.9"></line><text class="tick" text-anchor="end" x="55" y="152.9">1.3</text><line class="grid" x1="60" x2="662" y1="89.4" y2="89.4"></line><text class="tick" text-anchor="end" x="55" y="92.4">1.5</text><text class="lbl" text-anchor="middle" transform="rotate(-90 15 165.0)" x="15" y="165.0">4-bit error reduction (×)</text><text class="tick" text-anchor="middle" x="360" y="20">Hadamard helps the dense weights, not the Monarch factors</text><line class="fpline" x1="60" x2="662" y1="240.6" y2="240.6"></line><text class="tick" text-anchor="end" x="662" y="237.6">no benefit</text><circle class="d1" cx="177.5" cy="183.6" r="2.8"></circle><circle class="d1" cx="190.5" cy="62.4" r="2.8"></circle><circle class="d1" cx="203.5" cy="200.9" r="2.8"></circle><circle class="d1" cx="216.5" cy="54.8" r="2.8"></circle><circle class="d1" cx="229.5" cy="230.6" r="2.8"></circle><circle class="d1" cx="242.5" cy="142.8" r="2.8"></circle><circle class="d1" cx="177.5" cy="235.1" r="2.8"></circle><circle class="d1" cx="190.5" cy="132.2" r="2.8"></circle><circle class="d1" cx="203.5" cy="234.6" r="2.8"></circle><circle class="d1" cx="216.5" cy="118.0" r="2.8"></circle><circle class="d1" cx="229.5" cy="218.5" r="2.8"></circle><circle class="d1" cx="242.5" cy="78.1" r="2.8"></circle><circle class="d2" cx="478.5" cy="238.5" r="2.8"></circle><circle class="d2" cx="491.5" cy="260.3" r="2.8"></circle><circle class="d2" cx="504.5" cy="245.0" r="2.8"></circle><circle class="d2" cx="517.5" cy="254.5" r="2.8"></circle><circle class="d2" cx="530.5" cy="251.2" r="2.8"></circle><circle class="d2" cx="543.5" cy="252.2" r="2.8"></circle><circle class="d2" cx="478.5" cy="251.1" r="2.8"></circle><circle class="d2" cx="491.5" cy="256.4" r="2.8"></circle><circle class="d2" cx="504.5" cy="250.8" r="2.8"></circle><circle class="d2" cx="517.5" cy="254.5" r="2.8"></circle><circle class="d2" cx="530.5" cy="249.1" r="2.8"></circle><circle class="d2" cx="543.5" cy="239.8" r="2.8"></circle><line class="l1" x1="180" x2="240" y1="163.2" y2="163.2"></line><text class="vlbl" x="244" y="166.2">median 1.26×</text><line class="l2" x1="481" x2="541" y1="251.2" y2="251.2"></line><text class="vlbl" x="545" y="254.2">median 0.97×</text><text class="tick" text-anchor="middle" x="210" y="301">dense weight</text><text class="tick" text-anchor="middle" x="511" y="301">Monarch factors</text></svg>

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" aria-label="incoherence of dense weights versus their Monarch factors" class="chart" role="img" viewBox="0 0 680 340">
+<style>
+  svg { font-family: 'Geist', 'Inter', system-ui, -apple-system, sans-serif; }
+  text { fill: #f4f4f5; }
+  .ax { stroke: #71717a; stroke-width: 1; }
+  .grid { stroke: #71717a; stroke-width: 0.5; opacity: 0.28; }
+  .tick { font-size: 12px; fill: #a1a1aa; }
+  .lbl { font-size: 13px; fill: #a1a1aa; }
+  .vlbl { font-size: 12px; fill: #f4f4f5; }
+  .b1 { fill: #52525b; }
+  .b2 { fill: #e4e4e7; }
+  .b3 { fill: #e4e4e7; opacity: 0.45; }
+  .l1 { stroke: #f4f4f5; stroke-width: 1.5; fill: none; }
+  .l2 { stroke: #a5b4fc; stroke-width: 1.8; fill: none; }
+  .dash { stroke-dasharray: 6 4; }
+  rect.l1 { fill: #f4f4f5; stroke: none; }
+  rect.l2 { fill: #a5b4fc; stroke: none; }
+  .d1 { fill: #f4f4f5; }
+  .d2 { fill: #a5b4fc; }
+  .fpline { stroke: #71717a; stroke-width: 1; stroke-dasharray: 6 4; }
+  .lden { stroke: #71717a; stroke-width: 1.5; fill: none; stroke-dasharray: 6 4; }
+  rect.lden { fill: #71717a; stroke: none; }
+  .dden { fill: #71717a; }
+</style>
+<rect width="680" height="340" rx="8" fill="#0b0b12" stroke="#27272a" stroke-width="1"/><line class="ax" x1="60" x2="60" y1="44" y2="286"></line><line class="ax" x1="60" x2="662" y1="286" y2="286"></line><line class="grid" x1="60" x2="662" y1="286.0" y2="286.0"></line><text class="tick" text-anchor="end" x="55" y="289.0">0</text><line class="grid" x1="60" x2="662" y1="230.7" y2="230.7"></line><text class="tick" text-anchor="end" x="55" y="233.7">40</text><line class="grid" x1="60" x2="662" y1="175.4" y2="175.4"></line><text class="tick" text-anchor="end" x="55" y="178.4">80</text><line class="grid" x1="60" x2="662" y1="120.1" y2="120.1"></line><text class="tick" text-anchor="end" x="55" y="123.1">120</text><line class="grid" x1="60" x2="662" y1="64.7" y2="64.7"></line><text class="tick" text-anchor="end" x="55" y="67.7">160</text><text class="lbl" text-anchor="middle" transform="rotate(-90 15 165.0)" x="15" y="165.0">incoherence (max / RMS)</text><text class="tick" text-anchor="middle" x="360" y="20">dense weights are spiky, but the Monarch factors fit to them are not (12 MLP matrices)</text><circle class="d1" cx="168.0" cy="241.1" r="2.8"></circle><circle class="d1" cx="176.0" cy="189.4" r="2.8"></circle><circle class="d1" cx="184.0" cy="176.8" r="2.8"></circle><circle class="d1" cx="192.0" cy="62.2" r="2.8"></circle><circle class="d1" cx="200.0" cy="263.0" r="2.8"></circle><circle class="d1" cx="208.0" cy="213.4" r="2.8"></circle><circle class="d1" cx="216.0" cy="262.7" r="2.8"></circle><circle class="d1" cx="224.0" cy="250.3" r="2.8"></circle><circle class="d1" cx="232.0" cy="270.2" r="2.8"></circle><circle class="d1" cx="240.0" cy="231.1" r="2.8"></circle><circle class="d1" cx="248.0" cy="265.1" r="2.8"></circle><circle class="d1" cx="256.0" cy="221.7" r="2.8"></circle><circle class="d2" cx="470.0" cy="275.1" r="2.8"></circle><circle class="d2" cx="478.0" cy="275.4" r="2.8"></circle><circle class="d2" cx="486.0" cy="274.0" r="2.8"></circle><circle class="d2" cx="494.0" cy="276.8" r="2.8"></circle><circle class="d2" cx="502.0" cy="277.4" r="2.8"></circle><circle class="d2" cx="510.0" cy="273.8" r="2.8"></circle><circle class="d2" cx="518.0" cy="277.6" r="2.8"></circle><circle class="d2" cx="526.0" cy="276.3" r="2.8"></circle><circle class="d2" cx="534.0" cy="278.6" r="2.8"></circle><circle class="d2" cx="542.0" cy="276.8" r="2.8"></circle><circle class="d2" cx="550.0" cy="276.8" r="2.8"></circle><circle class="d2" cx="558.0" cy="275.7" r="2.8"></circle><text class="tick" text-anchor="middle" x="210" y="301">dense weight</text><text class="tick" text-anchor="middle" x="511" y="301">Monarch factors</text></svg>

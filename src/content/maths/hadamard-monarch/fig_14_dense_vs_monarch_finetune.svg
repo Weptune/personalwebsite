@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" aria-label="perplexity (log)" class="chart" role="img" viewBox="0 0 680 340">
+<style>
+  svg { font-family: 'Geist', 'Inter', system-ui, -apple-system, sans-serif; }
+  text { fill: #f4f4f5; }
+  .ax { stroke: #71717a; stroke-width: 1; }
+  .grid { stroke: #71717a; stroke-width: 0.5; opacity: 0.28; }
+  .tick { font-size: 12px; fill: #a1a1aa; }
+  .lbl { font-size: 13px; fill: #a1a1aa; }
+  .vlbl { font-size: 12px; fill: #f4f4f5; }
+  .b1 { fill: #52525b; }
+  .b2 { fill: #e4e4e7; }
+  .b3 { fill: #e4e4e7; opacity: 0.45; }
+  .l1 { stroke: #f4f4f5; stroke-width: 1.5; fill: none; }
+  .l2 { stroke: #a5b4fc; stroke-width: 1.8; fill: none; }
+  .dash { stroke-dasharray: 6 4; }
+  rect.l1 { fill: #f4f4f5; stroke: none; }
+  rect.l2 { fill: #a5b4fc; stroke: none; }
+  .d1 { fill: #f4f4f5; }
+  .d2 { fill: #a5b4fc; }
+  .fpline { stroke: #71717a; stroke-width: 1; stroke-dasharray: 6 4; }
+  .lden { stroke: #71717a; stroke-width: 1.5; fill: none; stroke-dasharray: 6 4; }
+  rect.lden { fill: #71717a; stroke: none; }
+  .dden { fill: #71717a; }
+</style>
+<rect width="680" height="340" rx="8" fill="#0b0b12" stroke="#27272a" stroke-width="1"/><line class="ax" x1="60" x2="60" y1="44" y2="286"></line><line class="ax" x1="60" x2="662" y1="286" y2="286"></line><line class="grid" x1="60" x2="662" y1="310.7" y2="310.7"></line><text class="tick" text-anchor="end" x="55" y="313.7">10</text><line class="grid" x1="60" x2="662" y1="170.5" y2="170.5"></line><text class="tick" text-anchor="end" x="55" y="173.5">100</text><line class="grid" x1="60" x2="662" y1="30.4" y2="30.4"></line><text class="tick" text-anchor="end" x="55" y="33.4">1000</text><text class="lbl" text-anchor="middle" transform="rotate(-90 15 165.0)" x="15" y="165.0">perplexity (log)</text><rect class="lden" height="11" rx="2" width="11" x="64" y="11"></rect><text class="tick" x="79" y="20">dense</text><rect class="l2" height="11" rx="2" width="11" x="143" y="11"></rect><text class="tick" x="158" y="20">Monarch</text><text class="tick" text-anchor="middle" x="60.0" y="301.0">0</text><text class="tick" text-anchor="middle" x="232.0" y="301.0">200</text><text class="tick" text-anchor="middle" x="404.0" y="301.0">400</text><text class="tick" text-anchor="middle" x="576.0" y="301.0">600</text><text class="lbl" text-anchor="middle" x="361.0" y="332">fine-tuning steps</text><path class="lden" d="M 60.0 245.5 L 159.8 273.1 L 259.5 276.0 L 359.3 277.3 L 459.0 278.6 L 558.8 279.2 L 658.6 279.5"></path><circle class="dden" cx="60.0" cy="245.5" r="2.4"></circle><circle class="dden" cx="159.8" cy="273.1" r="2.4"></circle><circle class="dden" cx="259.5" cy="276.0" r="2.4"></circle><circle class="dden" cx="359.3" cy="277.3" r="2.4"></circle><circle class="dden" cx="459.0" cy="278.6" r="2.4"></circle><circle class="dden" cx="558.8" cy="279.2" r="2.4"></circle><circle class="dden" cx="658.6" cy="279.5" r="2.4"></circle><text class="vlbl" text-anchor="end" x="656.6" y="274.5">16.7</text><path class="l2" d="M 60.0 54.0 L 146.0 188.4 L 232.0 206.6 L 318.0 212.3 L 404.0 215.3 L 490.0 216.7 L 576.0 217.3"></path><circle class="d2" cx="60.0" cy="54.0" r="2.4"></circle><circle class="d2" cx="146.0" cy="188.4" r="2.4"></circle><circle class="d2" cx="232.0" cy="206.6" r="2.4"></circle><circle class="d2" cx="318.0" cy="212.3" r="2.4"></circle><circle class="d2" cx="404.0" cy="215.3" r="2.4"></circle><circle class="d2" cx="490.0" cy="216.7" r="2.4"></circle><circle class="d2" cx="576.0" cy="217.3" r="2.4"></circle><text class="vlbl" text-anchor="end" x="574.0" y="212.3">46.4</text><text class="vlbl" text-anchor="start" x="66.0" y="51.0">≈680</text></svg>

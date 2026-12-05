@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" aria-label="perplexity" class="chart" role="img" viewBox="0 0 680 340">
+<style>
+  svg { font-family: 'Geist', 'Inter', system-ui, -apple-system, sans-serif; }
+  text { fill: #f4f4f5; }
+  .ax { stroke: #71717a; stroke-width: 1; }
+  .grid { stroke: #71717a; stroke-width: 0.5; opacity: 0.28; }
+  .tick { font-size: 12px; fill: #a1a1aa; }
+  .lbl { font-size: 13px; fill: #a1a1aa; }
+  .vlbl { font-size: 12px; fill: #f4f4f5; }
+  .b1 { fill: #52525b; }
+  .b2 { fill: #e4e4e7; }
+  .b3 { fill: #e4e4e7; opacity: 0.45; }
+  .l1 { stroke: #f4f4f5; stroke-width: 1.5; fill: none; }
+  .l2 { stroke: #a5b4fc; stroke-width: 1.8; fill: none; }
+  .dash { stroke-dasharray: 6 4; }
+  rect.l1 { fill: #f4f4f5; stroke: none; }
+  rect.l2 { fill: #a5b4fc; stroke: none; }
+  .d1 { fill: #f4f4f5; }
+  .d2 { fill: #a5b4fc; }
+  .fpline { stroke: #71717a; stroke-width: 1; stroke-dasharray: 6 4; }
+  .lden { stroke: #71717a; stroke-width: 1.5; fill: none; stroke-dasharray: 6 4; }
+  rect.lden { fill: #71717a; stroke: none; }
+  .dden { fill: #71717a; }
+</style>
+<rect width="680" height="340" rx="8" fill="#0b0b12" stroke="#27272a" stroke-width="1"/><line class="ax" x1="60" x2="60" y1="44" y2="286"></line><line class="ax" x1="60" x2="662" y1="286" y2="286"></line><line class="grid" x1="60" x2="662" y1="44.0" y2="44.0"></line><text class="tick" text-anchor="end" x="55" y="47.0">52</text><line class="grid" x1="60" x2="662" y1="165.0" y2="165.0"></line><text class="tick" text-anchor="end" x="55" y="168.0">26</text><line class="grid" x1="60" x2="662" y1="286.0" y2="286.0"></line><text class="tick" text-anchor="end" x="55" y="289.0">0</text><text class="lbl" text-anchor="middle" transform="rotate(-90 15 165.0)" x="15" y="165.0">perplexity</text><rect class="b2" height="135.8" rx="2" width="46.0" x="137.3" y="150.2"></rect><text class="vlbl" text-anchor="middle" x="160.3" y="147.2">29</text><text class="tick" text-anchor="middle" x="160.3" y="301.0">dense</text><text class="tick" text-anchor="middle" x="160.3" y="312.0">124M</text><rect class="b2" height="215.8" rx="2" width="46.0" x="338.0" y="70.2"></rect><text class="vlbl" text-anchor="middle" x="361.0" y="67.2">46</text><text class="tick" text-anchor="middle" x="361.0" y="301.0">Monarch</text><text class="tick" text-anchor="middle" x="361.0" y="312.0">60%</text><rect class="b2" height="223.9" rx="2" width="46.0" x="538.7" y="62.1"></rect><text class="vlbl" text-anchor="middle" x="561.7" y="59.1">48</text><text class="tick" text-anchor="middle" x="561.7" y="301.0">Monarch 4-bit</text><text class="tick" text-anchor="middle" x="561.7" y="312.0">60%</text></svg>

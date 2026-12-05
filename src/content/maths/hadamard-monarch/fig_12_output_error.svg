@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" aria-label="output error" class="chart" role="img" viewBox="0 0 680 340">
+<style>
+  svg { font-family: 'Geist', 'Inter', system-ui, -apple-system, sans-serif; }
+  text { fill: #f4f4f5; }
+  .ax { stroke: #71717a; stroke-width: 1; }
+  .grid { stroke: #71717a; stroke-width: 0.5; opacity: 0.28; }
+  .tick { font-size: 12px; fill: #a1a1aa; }
+  .lbl { font-size: 13px; fill: #a1a1aa; }
+  .vlbl { font-size: 12px; fill: #f4f4f5; }
+  .b1 { fill: #52525b; }
+  .b2 { fill: #e4e4e7; }
+  .b3 { fill: #e4e4e7; opacity: 0.45; }
+  .l1 { stroke: #f4f4f5; stroke-width: 1.5; fill: none; }
+  .l2 { stroke: #a5b4fc; stroke-width: 1.8; fill: none; }
+  .dash { stroke-dasharray: 6 4; }
+  rect.l1 { fill: #f4f4f5; stroke: none; }
+  rect.l2 { fill: #a5b4fc; stroke: none; }
+  .d1 { fill: #f4f4f5; }
+  .d2 { fill: #a5b4fc; }
+  .fpline { stroke: #71717a; stroke-width: 1; stroke-dasharray: 6 4; }
+  .lden { stroke: #71717a; stroke-width: 1.5; fill: none; stroke-dasharray: 6 4; }
+  rect.lden { fill: #71717a; stroke: none; }
+  .dden { fill: #71717a; }
+</style>
+<rect width="680" height="340" rx="8" fill="#0b0b12" stroke="#27272a" stroke-width="1"/><line class="ax" x1="60" x2="60" y1="44" y2="286"></line><line class="ax" x1="60" x2="662" y1="286" y2="286"></line><line class="grid" x1="60" x2="662" y1="44.0" y2="44.0"></line><text class="tick" text-anchor="end" x="55" y="47.0">2.40</text><line class="grid" x1="60" x2="662" y1="165.0" y2="165.0"></line><text class="tick" text-anchor="end" x="55" y="168.0">1.20</text><line class="grid" x1="60" x2="662" y1="286.0" y2="286.0"></line><text class="tick" text-anchor="end" x="55" y="289.0">0</text><text class="lbl" text-anchor="middle" transform="rotate(-90 15 165.0)" x="15" y="165.0">output error</text><rect class="b1" height="11" rx="2" width="11" x="64" y="11"></rect><text class="tick" x="79" y="20">naive fit</text><rect class="b2" height="11" rx="2" width="11" x="157" y="11"></rect><text class="tick" x="172" y="20">data-aware</text><rect class="b3" height="11" rx="2" width="11" x="257" y="11"></rect><text class="tick" x="272" y="20">data-aware 4-bit</text><rect class="b1" height="143.2" rx="2" width="46.0" x="87.3" y="142.8"></rect><text class="vlbl" text-anchor="middle" x="110.3" y="139.8">1.42</text><rect class="b2" height="51.4" rx="2" width="46.0" x="137.3" y="234.6"></rect><text class="vlbl" text-anchor="middle" x="160.3" y="231.6">0.51</text><rect class="b3" height="53.4" rx="2" width="46.0" x="187.3" y="232.6"></rect><text class="vlbl" text-anchor="middle" x="210.3" y="229.6">0.53</text><text class="tick" text-anchor="middle" x="160.3" y="301.0">block 0</text><rect class="b1" height="225.9" rx="2" width="46.0" x="288.0" y="60.1"></rect><text class="vlbl" text-anchor="middle" x="311.0" y="57.1">2.24</text><rect class="b2" height="79.7" rx="2" width="46.0" x="338.0" y="206.3"></rect><text class="vlbl" text-anchor="middle" x="361.0" y="203.3">0.79</text><rect class="b3" height="81.7" rx="2" width="46.0" x="388.0" y="204.3"></rect><text class="vlbl" text-anchor="middle" x="411.0" y="201.3">0.81</text><text class="tick" text-anchor="middle" x="361.0" y="301.0">block 5</text><rect class="b1" height="79.7" rx="2" width="46.0" x="488.7" y="206.3"></rect><text class="vlbl" text-anchor="middle" x="511.7" y="203.3">0.79</text><rect class="b2" height="30.2" rx="2" width="46.0" x="538.7" y="255.8"></rect><text class="vlbl" text-anchor="middle" x="561.7" y="252.8">0.30</text><rect class="b3" height="31.3" rx="2" width="46.0" x="588.7" y="254.7"></rect><text class="vlbl" text-anchor="middle" x="611.7" y="251.7">0.31</text><text class="tick" text-anchor="middle" x="561.7" y="301.0">block 11</text></svg>
