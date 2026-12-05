@@ -35,6 +35,7 @@ import Favicons from './Favicons.astro'
   />
 
   <Favicons />
+  <slot />
   <ClientRouter />
 
   <script is:inline>
@@ -119,6 +120,4 @@ import Favicons from './Favicons.astro'
       root.style.setProperty('--deep-space-2', active.deepSpace2);
     })()
   </script>
-
-  <slot />
 </head>

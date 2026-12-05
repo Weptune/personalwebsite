@@ -20,7 +20,7 @@ import type { ExpressiveCodeTheme } from 'rehype-expressive-code'
 import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig({
-  site: 'https://weptune.dev',
+  site: 'https://www.weptune.dev',
   redirects: {
     '/maths/the-math-of-transformers': '/research/are-llms-a-dead-end',
     '/maths/are-llms-a-dead-end': '/research/are-llms-a-dead-end',
