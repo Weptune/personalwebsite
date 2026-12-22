@@ -8,9 +8,9 @@ import { sunScene } from './sun'
 export type CelestialTheme = 'stars' | 'sun' | 'ocean' | 'sky' | 'moon'
 
 /**
- * `detail` is the share of the screen's own resolution to draw at. Stars and
- * Moon are mostly painted ahead of time, so they can afford full sharpness;
- * the others are soft, moving light and are recomputed every frame.
+ * `detail` is the share of the screen's own resolution to draw at. Whatever is
+ * soft and always moving (water, plasma, clouds) is drawn smaller inside its
+ * scene and shown at full size, with the crisp things drawn on top.
  */
 const SCENES: Record<
   CelestialTheme,
@@ -18,9 +18,9 @@ const SCENES: Record<
 > = {
   stars: { create: starsScene, detail: 1, maxDpr: 2 },
   moon: { create: moonScene, detail: 1, maxDpr: 2 },
-  sun: { create: sunScene, detail: 0.8, maxDpr: 1.5 },
-  ocean: { create: oceanScene, detail: 0.75, maxDpr: 1.5 },
-  sky: { create: skyScene, detail: 0.7, maxDpr: 1.5 },
+  sun: { create: sunScene, detail: 1, maxDpr: 1.5 },
+  ocean: { create: oceanScene, detail: 1, maxDpr: 1.5 },
+  sky: { create: skyScene, detail: 1, maxDpr: 1.5 },
 }
 
 export interface Background {

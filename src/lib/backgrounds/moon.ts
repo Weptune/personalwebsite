@@ -1,4 +1,5 @@
 import type { Renderer, Scene, Target } from './gl'
+import { spacecraft } from './spacecraft'
 import { seeded, starColor, starField, type Star } from './points'
 
 /** Lunar seas of the near side: latitude, longitude, radius in degrees */
@@ -46,10 +47,12 @@ function onSphere(lat: number, lon: number) {
 const angle = (deg: number) => ((deg * Math.PI) / 180).toFixed(5)
 
 /**
- * Paints the near side once: normal in rg, brightness in b.
- * The lighting is applied live, so the terminator can creep across.
+ * The near side is painted once, in two steps. The first works out how high
+ * the ground is (rg, as one 16-bit number) and how dark the rock is (b); the
+ * second turns that into slopes. The lighting is applied live, so the
+ * terminator can creep across and every crater throws its own shadow.
  */
-const SURFACE_FS = `
+const GROUND_FS = `
   uniform float u_size;
   uniform sampler2D u_noise;
 
@@ -67,21 +70,25 @@ const SURFACE_FS = `
       float size = mix(0.12, 0.44, pow(fract(pick * 57.3), 3.5));
       float r = length(o + 0.15 + rnd * 0.7 - f) / size;
       if (r > 2.0) continue;
-      float bowl = smoothstep(1.0, 0.35, r);
-      float rim = exp(-pow((r - 1.02) / 0.17, 2.0)) + 0.35 * exp(-max(0.0, r - 1.0) * 3.5) * step(1.0, r);
-      h += size * (0.34 * rim - 0.62 * bowl) * mix(0.45, 1.0, fract(pick * 131.7));
+      // Large craters slumped into terraces and pushed up a peak in the middle
+      float large = smoothstep(0.20, 0.34, size);
+      float bowl = smoothstep(1.0, mix(0.10, 0.50, large), r);
+      bowl += large * 0.10 * sin(r * 26.0) * smoothstep(0.5, 0.65, r) * smoothstep(1.0, 0.9, r);
+      float rim = exp(-pow((r - 1.02) / 0.15, 2.0)) + 0.35 * exp(-max(0.0, r - 1.0) * 3.5) * step(1.0, r);
+      float peak = large * exp(-r * r * 55.0) * 0.55;
+      h += size * (0.34 * rim - 0.62 * bowl + 0.62 * peak) * mix(0.40, 1.0, fract(pick * 131.7));
     }
     return h;
   }
 
   float mare(vec3 n, vec2 m) {
-    float edge = cloud(m * 0.42) * 1.5 + cloud(m * 1.5 + 0.3) * 0.55;
+    float edge = cloud(m * 0.42) * 1.5 + cloud(m * 1.5 + 0.3) * 0.75 + cloud(m * 6.0) * 0.40;
     float s = 0.0, d;
     ${MARIA.map(
       ([lat, lon, r]) =>
         `d = (${angle(r)} - acos(clamp(dot(n, ${onSphere(lat, lon)}), -1.0, 1.0))) * 7.0; s += exp(d * 1.6);`,
     ).join('\n    ')}
-    return smoothstep(-0.30, 0.42, log(s) / 1.6 + edge - 0.16);
+    return smoothstep(-0.24, 0.34, log(s) / 1.6 + edge - 0.16);
   }
 
   // Equal-area map of the hemisphere, so craters keep their size to the limb
@@ -97,6 +104,11 @@ const SURFACE_FS = `
     h += craters(j * 13.0, 0.55 * land + 0.08, 53.0) / 13.0;
     h += craters(j * 27.0, 0.55 * land + 0.10, 97.0) / 27.0;
     h += craters(j * 55.0, 0.50 * land + 0.14, 151.0) / 55.0;
+    h += craters(m * 104.0, 0.45 * land + 0.16, 211.0) / 104.0;
+    // Rough highlands, and low wrinkles where the lava cooled
+    h += (texture2D(u_noise, m * 3.1).b - 0.4) * 0.022 * land;
+    h += (texture2D(u_noise, m * 11.0 + 0.4).b - 0.4) * 0.006 * (0.2 + land);
+    h += smoothstep(0.62, 0.92, texture2D(u_noise, m * 1.1 + 0.6).a) * 0.006 * sea;
     h += cloud(m * 1.4) * 0.035 * land + cloud(m * 5.0 + 0.2) * 0.012 * (0.25 + land);
     h -= sea * 0.012;
     return h;
@@ -112,16 +124,10 @@ const SURFACE_FS = `
     vec2 m = chart(n);
     float sea = mare(n, m);
 
-    // Slope of the ground, measured along the sphere
-    vec3 east = normalize(vec3(n.z, 0.0, -n.x));
-    vec3 north = cross(n, east);
-    float e = 2.4 / u_size;
     float h = height(n, sea);
-    float he = height(normalize(n + east * e), sea);
-    float hn = height(normalize(n + north * e), sea);
-    vec3 bump = normalize(n - (east * (he - h) + north * (hn - h)) / e * 0.42);
 
-    float albedo = mix(0.74, 0.40, sea);
+    float albedo = mix(0.74, 0.37, sea);
+    albedo *= 0.93 + 0.22 * texture2D(u_noise, m * 9.0).g;
     albedo *= 1.0 + cloud(m * 0.7 + 0.4) * 0.55 + cloud(m * 3.0) * 0.45;
     albedo += clamp(h * 1.6, -0.05, 0.06);
 
@@ -139,7 +145,29 @@ const SURFACE_FS = `
     albedo += 0.30 * exp(-pow(dist / ${angle(r * 2.2)}, 2.0));`,
     ).join('')}
 
-    gl_FragColor = vec4(bump.xy * 0.5 + 0.5, clamp(albedo, 0.0, 1.0), 1.0);
+    float level = clamp((h + 0.20) / 0.40, 0.0, 1.0) * 255.0;
+    gl_FragColor = vec4(floor(level) / 255.0, fract(level), clamp(albedo, 0.0, 1.0), 1.0);
+  }
+`
+
+/** Normal in rg, brightness in b, height in a */
+const SLOPE_FS = `
+  uniform float u_size;
+  uniform sampler2D u_ground;
+  float high(vec2 o) {
+    vec2 c = texture2D(u_ground, (gl_FragCoord.xy + o) / u_size).rg;
+    return (c.r * 255.0 + c.g) / 255.0 * 0.40 - 0.20;
+  }
+  void main() {
+    vec2 p = (gl_FragCoord.xy / u_size * 2.0 - 1.0) * 1.02;
+    float r = length(p);
+    if (r > 0.9985) p *= 0.9985 / r;
+    vec3 n = vec3(p, sqrt(max(0.0, 1.0 - dot(p, p))));
+    vec2 slope = vec2(high(vec2(1, 0)) - high(vec2(-1, 0)), high(vec2(0, 1)) - high(vec2(0, -1))) * u_size / 4.08;
+    // Slopes were measured on the flat picture; lay them back on the sphere
+    slope *= smoothstep(1.0, 0.93, r);
+    vec3 bump = normalize(n - vec3(slope - n.xy * dot(slope, n.xy), -n.z * dot(slope, n.xy)) * 0.46);
+    gl_FragColor = vec4(bump.xy * 0.5 + 0.5, texture2D(u_ground, gl_FragCoord.xy / u_size).b, high(vec2(0)) / 0.40 + 0.5);
   }
 `
 
@@ -180,6 +208,21 @@ const SCENE_FS = `
       // stays bright right up to the edge
       float smooth_ = dot(n, u_light);
       float lit = max(0.0, dot(b, u_light)) * smoothstep(-0.05, 0.10, smooth_);
+      // Near the terminator, look towards the sun for higher ground in the way
+      if (smooth_ > -0.05 && smooth_ < 0.42) {
+        vec3 along = u_light - n * smooth_;
+        float climb = max(0.02, smooth_) / max(0.05, length(along));
+        vec2 dir = normalize(along).xy;
+        float blocked = 0.0, step_ = 0.010;
+        for (int i = 1; i <= 7; i++) {
+          vec2 at = q + dir * step_;
+          float higher = (texture2D(u_surface, at / 1.02 * 0.5 + 0.5).a - surface.a) * 0.40 * 0.55;
+          blocked = max(blocked, (higher - step_ * climb) / step_);
+          step_ *= 1.42;
+        }
+        // Not past the edge of the disc, where the map ends
+        lit *= 1.0 - 0.94 * smoothstep(0.0, 0.32, blocked) * smoothstep(0.42, 0.26, smooth_) * smoothstep(0.985, 0.93, r);
+      }
       float shade = lit / (lit + max(0.12, n.z) * 0.72) * 1.75;
       vec3 tone = mix(vec3(0.90, 0.94, 1.04), vec3(1.05, 1.0, 0.93), smoothstep(0.25, 0.85, surface.b));
       vec3 ground = tone * surface.b * surface.b * shade * 0.98;
@@ -227,7 +270,7 @@ function makeStars(): Star[] {
 export function moonPlacement(width: number, height: number, scale: number) {
   const margin = (width - 750 * scale) / 2
   if (margin > 170 * scale) {
-    const radius = Math.min(margin * 0.44, height * 0.27)
+    const radius = Math.min(margin * 0.485, height * 0.33)
     return { radius, x: width - margin / 2, y: height * 0.62 }
   }
   const radius = Math.min(width * 0.36, height * 0.24)
@@ -235,20 +278,30 @@ export function moonPlacement(width: number, height: number, scale: number) {
 }
 
 export function moonScene(r: Renderer): Scene {
-  const paint = r.program(SURFACE_FS)
+  const paintGround = r.program(GROUND_FS)
+  const paintSlope = r.program(SLOPE_FS)
   const scene = r.program(SCENE_FS)
   const drawStars = starField(r, makeStars(), 0.22)
+  const craft = spacecraft(r, true)
   let surface: Target | null = null
   let place = { radius: 1, x: 0, y: 0 }
 
   return {
     resize(width, height, scale) {
       place = moonPlacement(width, height, scale)
-      const size = place.radius > 300 ? 1024 : 512
+      const size = place.radius > 330 ? 2048 : 1024
       if (surface?.width === size) return
       r.release(surface)
       surface = r.target(size, size)
-      r.fill(paint, { u_size: size }, { u_noise: r.noise() }, surface)
+      const ground = r.target(size, size)
+      r.fill(paintGround, { u_size: size }, { u_noise: r.noise() }, ground)
+      r.fill(
+        paintSlope,
+        { u_size: size },
+        { u_ground: ground.texture },
+        surface,
+      )
+      r.release(ground)
       r.mipmap(surface)
     },
     draw(f) {
@@ -278,6 +331,7 @@ export function moonScene(r: Renderer): Scene {
         { u_surface: surface.texture, u_noise: r.noise() },
       )
       drawStars(f, [x, y, place.radius])
+      craft(f)
     },
   }
 }

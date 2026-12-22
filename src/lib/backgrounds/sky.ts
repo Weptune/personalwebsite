@@ -1,4 +1,6 @@
 import type { Renderer, Scene, Target } from './gl'
+import { mountains, PEAKS_AT, PEAKS_HIGH } from './mountains'
+import { petalsAndBirds } from './petals'
 import { seeded, starField, type Star } from './points'
 
 /** Above a sea of clouds just after sunset, with the first stars out. */
@@ -54,6 +56,14 @@ const SKY_FS = `
     float facing = (top - tops(p.xz + toLight * reach, level)) / reach;
     float broad = (top - tops(p.xz + toLight * reach * 5.0, level + 1.0)) / (reach * 5.0);
     float open = clamp(0.40 + facing * 0.34 + broad * 0.75, 0.0, 1.0);
+    // Cauliflower detail, too small for the walk above to need
+    if (t < 14.0) {
+      vec2 q = p.xz * 0.055 + vec2(u_time * 0.0007, u_time * 0.0016);
+      vec2 step_ = toLight * 0.0035;
+      float tuft = textureAt(u_noise, q * 9.0, level + 2.6).b - textureAt(u_noise, (q + step_) * 9.0, level + 2.6).b;
+      float curl = textureAt(u_noise, q * 21.0 + 0.3, level + 3.8).b - textureAt(u_noise, (q + step_ * 0.5) * 21.0 + 0.3, level + 3.8).b;
+      open = clamp(open + (tuft * 1.5 + curl * 0.8) * smoothstep(14.0, 5.0, t), 0.0, 1.0);
+    }
     float crest = smoothstep(-1.75, -0.75, top);
     vec3 c = mix(vec3(0.010, 0.009, 0.036), vec3(0.070, 0.044, 0.140), crest * (0.35 + 0.65 * open));
     float glow = 0.14 + 0.86 * toSun;
@@ -134,15 +144,26 @@ const SKY_FS = `
   }
 `
 
-/** Shows the painted sky, shifted a touch with the pointer */
+/** Shows the painted sky and, in front of its horizon, the mountains */
 const PRESENT_FS = `
-  uniform sampler2D u_painting;
+  uniform sampler2D u_painting, u_peaks, u_noise;
   uniform vec2 u_resolution, u_pointer;
-  uniform float u_pointerOn;
+  uniform float u_pointerOn, u_time;
   void main() {
     vec2 uv = gl_FragCoord.xy / u_resolution;
-    uv += (u_pointer / u_resolution - 0.5) * u_pointerOn * vec2(0.014, 0.010);
-    gl_FragColor = texture2D(u_painting, (uv - 0.5) * 0.985 + 0.5);
+    vec2 lean = (u_pointer / u_resolution - 0.5) * u_pointerOn;
+    vec2 at = (uv + lean * vec2(0.014, 0.010) - 0.5) * 0.985 + 0.5;
+    vec3 col = texture2D(u_painting, at).rgb;
+    vec2 peak = vec2((uv.x + lean.x * 0.020 - 0.5) * 0.98 + 0.5, (uv.y + lean.y * 0.012 - ${PEAKS_AT.toFixed(3)}) / ${PEAKS_HIGH.toFixed(3)});
+    if (peak.y > 0.0 && peak.y < 1.0) {
+      vec4 rock = texture2D(u_peaks, peak);
+      // Cloud laps at the foot of the range
+      vec2 p = vec2(uv.x * u_resolution.x / u_resolution.y, uv.y);
+      float puff = texture2D(u_noise, p * vec2(1.3, 2.4) + vec2(u_time * 0.0016, 0.0)).b * 0.7
+                 + texture2D(u_noise, p * vec2(3.9, 6.0) + vec2(u_time * 0.0028, 0.3)).b * 0.3;
+      col = mix(col, rock.rgb, rock.a * smoothstep(0.0, 0.10, peak.y - 0.06 - puff * 0.24));
+    }
+    gl_FragColor = vec4(dither(col), 1.0);
   }
 `
 
@@ -150,7 +171,9 @@ const PRESENT_FS = `
  * The clouds are costly to draw but drift slowly, so each picture is painted
  * in strips over a few frames while the previous one stays on show.
  */
-const STRIPS = 4
+const STRIPS = 6
+/** Size of the painted sky compared to the canvas */
+const SOFT = 0.7
 
 function makeStars(): Star[] {
   const random = seeded(345)
@@ -184,6 +207,8 @@ function makeStars(): Star[] {
 export function skyScene(r: Renderer): Scene {
   const paint = r.program(SKY_FS)
   const present = r.program(PRESENT_FS)
+  const range = mountains(r)
+  const petals = petalsAndBirds(r)
   const drawStars = starField(r, makeStars(), 0.35)
   let shown: Target | null = null
   let next: Target | null = null
@@ -208,9 +233,12 @@ export function skyScene(r: Renderer): Scene {
     resize(width, height) {
       r.release(shown)
       r.release(next)
-      shown = r.target(width, height)
-      next = r.target(width, height)
+      const w = Math.ceil(width * SOFT)
+      const h = Math.ceil(height * SOFT)
+      shown = r.target(w, h)
+      next = r.target(w, h)
       strip = -1
+      range.resize(width, height)
     },
     draw(f) {
       if (!shown || !next) return
@@ -221,8 +249,8 @@ export function skyScene(r: Renderer): Scene {
       } else {
         if (strip === 0) paintedTime = f.time
         // The clouds fill the lower part, so those strips are thinner
-        const edges = [0, 0.13, 0.26, 0.42, 1].map((e) =>
-          Math.round(e * f.height),
+        const edges = [0, 0.09, 0.18, 0.27, 0.36, 0.44, 1].map((e) =>
+          Math.round(e * shown!.height),
         )
         paintRows(next, [edges[strip], edges[strip + 1] - edges[strip]])
         strip = (strip + 1) % STRIPS
@@ -234,10 +262,16 @@ export function skyScene(r: Renderer): Scene {
           u_resolution: [f.width, f.height],
           u_pointer: f.pointer,
           u_pointerOn: f.pointerOn,
+          u_time: f.time,
         },
-        { u_painting: shown.texture },
+        {
+          u_painting: shown.texture,
+          u_peaks: range.texture(),
+          u_noise: r.noise(),
+        },
       )
       drawStars(f)
+      petals(f)
     },
   }
 }

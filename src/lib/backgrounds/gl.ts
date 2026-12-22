@@ -11,6 +11,7 @@ export interface Program {
 export interface Target {
   texture: WebGLTexture
   framebuffer: WebGLFramebuffer
+  depthBuffer: WebGLRenderbuffer | null
   width: number
   height: number
 }
@@ -147,6 +148,15 @@ export class Renderer {
     return buffer
   }
 
+  indexBuffer(data: Uint16Array): WebGLBuffer {
+    const { gl } = this
+    const buffer = gl.createBuffer()!
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buffer)
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, data, gl.STATIC_DRAW)
+    this.disposers.push(() => gl.deleteBuffer(buffer))
+    return buffer
+  }
+
   program(fragment: string, vertex = FULLSCREEN_VS): Program {
     const { gl } = this
     const program = gl.createProgram()!
@@ -192,7 +202,8 @@ export class Renderer {
     }
   }
 
-  target(width: number, height: number, repeat = false): Target {
+  /** depth: also needed when models are drawn into it */
+  target(width: number, height: number, repeat = false, depth = false): Target {
     const { gl } = this
     const texture = gl.createTexture()!
     gl.bindTexture(gl.TEXTURE_2D, texture)
@@ -221,8 +232,25 @@ export class Renderer {
       texture,
       0,
     )
+    let depthBuffer: WebGLRenderbuffer | null = null
+    if (depth) {
+      depthBuffer = gl.createRenderbuffer()
+      gl.bindRenderbuffer(gl.RENDERBUFFER, depthBuffer)
+      gl.renderbufferStorage(
+        gl.RENDERBUFFER,
+        gl.DEPTH_COMPONENT16,
+        width,
+        height,
+      )
+      gl.framebufferRenderbuffer(
+        gl.FRAMEBUFFER,
+        gl.DEPTH_ATTACHMENT,
+        gl.RENDERBUFFER,
+        depthBuffer,
+      )
+    }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null)
-    const target = { texture, framebuffer, width, height }
+    const target = { texture, framebuffer, depthBuffer, width, height }
     this.disposers.push(() => this.release(target))
     return target
   }
@@ -231,6 +259,7 @@ export class Renderer {
     if (!target) return
     this.gl.deleteFramebuffer(target.framebuffer)
     this.gl.deleteTexture(target.texture)
+    this.gl.deleteRenderbuffer(target.depthBuffer)
   }
 
   /** Mipmaps need power-of-two sizes in WebGL1 */
@@ -291,10 +320,17 @@ export class Renderer {
 
   private samplerUnits = new WeakMap<Program, Map<string, number>>()
 
-  private bindTextures(
-    program: Program,
-    textures: Record<string, WebGLTexture>,
-  ) {
+  /** Draws models into a target instead of the canvas */
+  into(target: Target, draw: () => void) {
+    const { gl } = this
+    gl.bindFramebuffer(gl.FRAMEBUFFER, target.framebuffer)
+    gl.viewport(0, 0, target.width, target.height)
+    gl.clear(gl.DEPTH_BUFFER_BIT)
+    draw()
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+  }
+
+  bindTextures(program: Program, textures: Record<string, WebGLTexture>) {
     const { gl } = this
     let units = this.samplerUnits.get(program)
     if (!units) this.samplerUnits.set(program, (units = new Map()))

@@ -65,7 +65,6 @@ const { class: className } = Astro.props
     <script>
       // @ts-nocheck
       import { isRealResize, startBackground } from '@/lib/backgrounds'
-      import { createSeaLife, drawSeaLife } from '@/lib/backgrounds/seaLife'
 
       let mx = -9999
       let my = -9999
@@ -73,6 +72,71 @@ const { class: className } = Astro.props
       let starfieldCleanup = null
       let webglCleanup = null
       let activeCanvas = null
+
+      // Star patterns: 0 to 1 across the page, lines join stars by index
+      const CONSTELLATIONS = [
+        // 1. Ursa Major (Big Dipper) - Top Left
+        { scale: 0.12, centerX: 0.08, centerY: 0.12,
+          stars: [
+            {x:0, y:0.2, isMajor: true},     // Dubhe (Alpha)
+            {x:0.1, y:0.42},   // Merak
+            {x:0.35, y:0.38},  // Phecda
+            {x:0.42, y:0.12},  // Megrez
+            {x:0.62, y:0.04},  // Alioth
+            {x:0.8, y:-0.05, isMajor: true},  // Mizar (Zeta)
+            {x:0.95, y:-0.18}  // Alkaid
+          ],
+          connections: [[0,1],[1,2],[2,3],[3,0],[3,4],[4,5],[5,6]] },
+        // 2. Cassiopeia (The W) - Top Right
+        { scale: 0.10, centerX: 0.78, centerY: 0.12,
+          stars: [
+            {x:0, y:0.1},      // Segin
+            {x:0.22, y:-0.15},  // Ruchbah
+            {x:0.45, y:0.05, isMajor: true},   // Tsih (Gamma)
+            {x:0.72, y:-0.18, isMajor: true},  // Shedar (Alpha)
+            {x:0.95, y:0.08}    // Caph
+          ],
+          connections: [[0,1],[1,2],[2,3],[3,4]] },
+        // 3. Orion (The Hunter) - Bottom Right
+        { scale: 0.14, centerX: 0.76, centerY: 0.62,
+          stars: [
+            {x:0.1, y:-0.3, isMajor: true},   // Betelgeuse (Alpha)
+            {x:0.45, y:-0.28}, // Bellatrix
+            {x:0.22, y:0.05},  // Alnitak
+            {x:0.28, y:0.05},  // Alnilam
+            {x:0.34, y:0.05},  // Mintaka
+            {x:0.15, y:0.4},   // Saiph
+            {x:0.42, y:0.42, isMajor: true},  // Rigel (Beta)
+            {x:0.28, y:-0.45}  // Meissa (head)
+          ],
+          connections: [[0,1],[0,2],[1,4],[2,3],[3,4],[2,5],[4,6],[5,6],[0,7],[1,7]] },
+        // 4. Cygnus (The Swan) - Mid Left
+        { scale: 0.13, centerX: 0.08, centerY: 0.48,
+          stars: [
+            {x:0.5, y:-0.4, isMajor: true},   // Deneb (Alpha)
+            {x:0.5, y:0.0},    // Sadr
+            {x:0.5, y:0.5},    // Albireo
+            {x:0.0, y:-0.05},  // Gienah
+            {x:0.25, y:-0.02}, // wing left inner
+            {x:1.0, y:0.05, isMajor: true},   // Fawaris
+            {x:0.75, y:0.02}   // wing right inner
+          ],
+          connections: [[0,1],[1,2],[1,4],[4,3],[1,6],[6,5]] },
+        // 5. Leo (The Lion) - Bottom Left/Mid
+        { scale: 0.13, centerX: 0.32, centerY: 0.72,
+          stars: [
+            {x:0.0, y:0.2},     // Denebola
+            {x:0.35, y:0.15},   // Chertan
+            {x:0.42, y:-0.1},   // Zosma
+            {x:0.7, y:-0.15},   // Algieba
+            {x:0.75, y:0.25, isMajor: true},   // Regulus (Alpha)
+            {x:0.48, y:0.3},    // Subra
+            {x:0.9, y:-0.05},   // Adhafera
+            {x:0.88, y:-0.25},  // Rasalas
+            {x:0.75, y:-0.32}   // Al Minliar
+          ],
+          connections: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,1],[3,6],[6,7],[7,8]] }
+      ]
 
       function startStarfield() {
         const canvas = document.getElementById('starfield')
@@ -88,8 +152,7 @@ const { class: className } = Astro.props
         let sparks = []
         let meteors = []
         let constellationSystems = []
-        let satellites = []
-        let seaLife = null
+        let blank = false
         let lastDrawTime = 0
         let lightningBolts = []
         let lightningFlash = 0
@@ -109,85 +172,19 @@ const { class: className } = Astro.props
           meteors = []
           constellationSystems = []
           
-          if (theme === 'stars') {
-            // Initialize elegant background constellations for Stars theme
-            const starsConstellationsData = [
-              // 1. Ursa Major (Big Dipper) - Top Left
-              { name: 'Ursa Major', coords: 'RA 10h 40m / DEC +55°', scale: 0.12, centerX: 0.08, centerY: 0.12,
-                stars: [
-                  {x:0, y:0.2, isMajor: true},     // Dubhe (Alpha)
-                  {x:0.1, y:0.42},   // Merak
-                  {x:0.35, y:0.38},  // Phecda
-                  {x:0.42, y:0.12},  // Megrez
-                  {x:0.62, y:0.04},  // Alioth
-                  {x:0.8, y:-0.05, isMajor: true},  // Mizar (Zeta)
-                  {x:0.95, y:-0.18}  // Alkaid
-                ],
-                connections: [[0,1],[1,2],[2,3],[3,0],[3,4],[4,5],[5,6]] },
-              // 2. Cassiopeia (The W) - Top Right
-              { name: 'Cassiopeia', coords: 'RA 1h 0m / DEC +60°', scale: 0.10, centerX: 0.78, centerY: 0.12,
-                stars: [
-                  {x:0, y:0.1},      // Segin
-                  {x:0.22, y:-0.15},  // Ruchbah
-                  {x:0.45, y:0.05, isMajor: true},   // Tsih (Gamma)
-                  {x:0.72, y:-0.18, isMajor: true},  // Shedar (Alpha)
-                  {x:0.95, y:0.08}    // Caph
-                ],
-                connections: [[0,1],[1,2],[2,3],[3,4]] },
-              // 3. Orion (The Hunter) - Bottom Right
-              { name: 'Orion', coords: 'RA 5h 30m / DEC 0°', scale: 0.14, centerX: 0.76, centerY: 0.62,
-                stars: [
-                  {x:0.1, y:-0.3, isMajor: true},   // Betelgeuse (Alpha)
-                  {x:0.45, y:-0.28}, // Bellatrix
-                  {x:0.22, y:0.05},  // Alnitak
-                  {x:0.28, y:0.05},  // Alnilam
-                  {x:0.34, y:0.05},  // Mintaka
-                  {x:0.15, y:0.4},   // Saiph
-                  {x:0.42, y:0.42, isMajor: true},  // Rigel (Beta)
-                  {x:0.28, y:-0.45}  // Meissa (head)
-                ],
-                connections: [[0,1],[0,2],[1,4],[2,3],[3,4],[2,5],[4,6],[5,6],[0,7],[1,7]] },
-              // 4. Cygnus (The Swan) - Mid Left
-              { name: 'Cygnus', coords: 'RA 20h 30m / DEC +42°', scale: 0.13, centerX: 0.08, centerY: 0.48,
-                stars: [
-                  {x:0.5, y:-0.4, isMajor: true},   // Deneb (Alpha)
-                  {x:0.5, y:0.0},    // Sadr
-                  {x:0.5, y:0.5},    // Albireo
-                  {x:0.0, y:-0.05},  // Gienah
-                  {x:0.25, y:-0.02}, // wing left inner
-                  {x:1.0, y:0.05, isMajor: true},   // Fawaris
-                  {x:0.75, y:0.02}   // wing right inner
-                ],
-                connections: [[0,1],[1,2],[1,4],[4,3],[1,6],[6,5]] },
-              // 5. Leo (The Lion) - Bottom Left/Mid
-              { name: 'Leo', coords: 'RA 10h 30m / DEC +15°', scale: 0.13, centerX: 0.32, centerY: 0.72,
-                stars: [
-                  {x:0.0, y:0.2},     // Denebola
-                  {x:0.35, y:0.15},   // Chertan
-                  {x:0.42, y:-0.1},   // Zosma
-                  {x:0.7, y:-0.15},   // Algieba
-                  {x:0.75, y:0.25, isMajor: true},   // Regulus (Alpha)
-                  {x:0.48, y:0.3},    // Subra
-                  {x:0.9, y:-0.05},   // Adhafera
-                  {x:0.88, y:-0.25},  // Rasalas
-                  {x:0.75, y:-0.32}   // Al Minliar
-                ],
-                connections: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,1],[3,6],[6,7],[7,8]] }
-            ]
-            for (let c of starsConstellationsData) {
-              const cStars = c.stars.map(s => ({
-                relX: c.centerX + s.x * c.scale,
-                relY: c.centerY + s.y * c.scale,
-                tw: Math.random() * Math.PI * 2,
-                pulseSpeed: 1000 + Math.random() * 1500,
-                r: (s.isMajor ? 1.4 : 0.85) + Math.random() * 0.9,
-                isMajor: s.isMajor || false
-              }))
+          if (theme === 'stars' || theme === 'moon') {
+            const isMoon = theme === 'moon'
+            for (const c of CONSTELLATIONS) {
               constellationSystems.push({
-                name: c.name,
-                coords: c.coords,
-                stars: cStars,
-                connections: c.connections
+                stars: c.stars.map((s) => ({
+                  relX: c.centerX + s.x * c.scale,
+                  relY: c.centerY + s.y * c.scale,
+                  tw: Math.random() * Math.PI * 2,
+                  pulseSpeed: 1100 + Math.random() * 1350,
+                  r: (s.isMajor ? 1.4 : 0.85) + (isMoon ? 0.05 : 0) + Math.random() * 0.95,
+                  isMajor: s.isMajor || false,
+                })),
+                connections: c.connections,
               })
             }
           } else if (theme === 'sun') {
@@ -214,139 +211,6 @@ const { class: className } = Astro.props
               })
             }
 
-          } else if (theme === 'ocean') {
-            seaLife = createSeaLife(width)
-          } else if (theme === 'sky') {
-            // Cherry blossom petals, a few of them close to the viewer
-            for (let i = 0; i < 38; i++) {
-              const z = Math.pow(Math.random(), 1.8)
-              particles.push({
-                x: Math.random() * width,
-                y: Math.random() * height,
-                r: 2.6 + z * 6,
-                vx: 16 + z * 46 + Math.random() * 14,
-                vy: 7 + z * 16 + Math.random() * 6,
-                angle: Math.random() * Math.PI * 2,
-                spinSpeed: (Math.random() - 0.5) * 1.6,
-                tumble: Math.random() * Math.PI * 2,
-                tumbleSpeed: 0.8 + Math.random() * 1.6,
-                tw: Math.random() * Math.PI * 2,
-                color: `hsl(${338 + Math.random() * 14}, ${62 + Math.random() * 20}%, ${74 + Math.random() * 14}%)`,
-                baseAlpha: 0.45 + Math.random() * 0.35,
-                isPetal: true,
-              })
-            }
-            // One loose flock, flying home
-            for (let i = 0; i < 9; i++) {
-              const row = Math.ceil(i / 2)
-              particles.push({
-                row,
-                side: i % 2 ? 1 : -1,
-                jitter: Math.random() * 6 - 3,
-                wingPhase: Math.random() * Math.PI * 2,
-                wingSpeed: 5.2 + Math.random() * 1.2,
-                isBird: true,
-              })
-            }
-          } else if (theme === 'moon') {
-            satellites = []
-            // Space station object (persistent, slowly traversing)
-            particles.push({
-              x: -200,
-              y: height * 0.18 + Math.random() * height * 0.25,
-              vx: 0.12 + Math.random() * 0.08,
-              vy: (Math.random() - 0.5) * 0.02,
-              isSpaceStation: true,
-              rotation: 0,
-              rotSpeed: 0.0004,
-              blinkPhase: 0,
-              trussLen: 55 + Math.random() * 20,
-              panelW: 16 + Math.random() * 6,
-              panelH: 32 + Math.random() * 10,
-              baseAlpha: 1.0
-            })
-
-            // Generate 5 elegant background constellations for Moon theme
-            const constellationsData = [
-              // 1. Ursa Major (Big Dipper) - Top Left
-              { name: 'Ursa Major', coords: 'RA 10h 40m / DEC +55°', scale: 0.12, centerX: 0.08, centerY: 0.12,
-                stars: [
-                  {x:0, y:0.2, isMajor: true},     // Dubhe
-                  {x:0.1, y:0.42},   // Merak
-                  {x:0.35, y:0.38},  // Phecda
-                  {x:0.42, y:0.12},  // Megrez
-                  {x:0.62, y:0.04},  // Alioth
-                  {x:0.8, y:-0.05, isMajor: true},  // Mizar
-                  {x:0.95, y:-0.18}  // Alkaid
-                ],
-                connections: [[0,1],[1,2],[2,3],[3,0],[3,4],[4,5],[5,6]] },
-              // 2. Cassiopeia (The W) - Top Right
-              { name: 'Cassiopeia', coords: 'RA 1h 0m / DEC +60°', scale: 0.10, centerX: 0.78, centerY: 0.12,
-                stars: [
-                  {x:0, y:0.1},      // Segin
-                  {x:0.22, y:-0.15},  // Ruchbah
-                  {x:0.45, y:0.05, isMajor: true},   // Tsih
-                  {x:0.72, y:-0.18, isMajor: true},  // Shedar
-                  {x:0.95, y:0.08}    // Caph
-                ],
-                connections: [[0,1],[1,2],[2,3],[3,4]] },
-              // 3. Orion (The Hunter) - Bottom Right
-              { name: 'Orion', coords: 'RA 5h 30m / DEC 0°', scale: 0.14, centerX: 0.76, centerY: 0.62,
-                stars: [
-                  {x:0.1, y:-0.3, isMajor: true},   // Betelgeuse
-                  {x:0.45, y:-0.28}, // Bellatrix
-                  {x:0.22, y:0.05},  // Alnitak
-                  {x:0.28, y:0.05},  // Alnilam
-                  {x:0.34, y:0.05},  // Mintaka
-                  {x:0.15, y:0.4},   // Saiph
-                  {x:0.42, y:0.42, isMajor: true},  // Rigel
-                  {x:0.28, y:-0.45}  // Meissa (head)
-                ],
-                connections: [[0,1],[0,2],[1,4],[2,3],[3,4],[2,5],[4,6],[5,6],[0,7],[1,7]] },
-              // 4. Cygnus (The Swan) - Mid Left
-              { name: 'Cygnus', coords: 'RA 20h 30m / DEC +42°', scale: 0.13, centerX: 0.08, centerY: 0.48,
-                stars: [
-                  {x:0.5, y:-0.4, isMajor: true},   // Deneb
-                  {x:0.5, y:0.0},    // Sadr
-                  {x:0.5, y:0.5},    // Albireo
-                  {x:0.0, y:-0.05},  // Gienah (wingtip left)
-                  {x:0.25, y:-0.02}, // wing left inner
-                  {x:1.0, y:0.05, isMajor: true},   // Fawaris (wingtip right)
-                  {x:0.75, y:0.02}   // wing right inner
-                ],
-                connections: [[0,1],[1,2],[1,4],[4,3],[1,6],[6,5]] },
-              // 5. Leo (The Lion) - Bottom Left/Mid
-              { name: 'Leo', coords: 'RA 10h 30m / DEC +15°', scale: 0.13, centerX: 0.32, centerY: 0.72,
-                stars: [
-                  {x:0.0, y:0.2},     // Denebola
-                  {x:0.35, y:0.15},   // Chertan
-                  {x:0.42, y:-0.1},   // Zosma
-                  {x:0.7, y:-0.15},   // Algieba
-                  {x:0.75, y:0.25, isMajor: true},   // Regulus
-                  {x:0.48, y:0.3},    // Subra
-                  {x:0.9, y:-0.05},   // Adhafera
-                  {x:0.88, y:-0.25},  // Rasalas
-                  {x:0.75, y:-0.32}   // Al Minliar
-                ],
-                connections: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,1],[3,6],[6,7],[7,8]] }
-            ]
-
-            for (let c of constellationsData) {
-              const cStars = c.stars.map(s => ({
-                relX: c.centerX + s.x * c.scale,
-                relY: c.centerY + s.y * c.scale,
-                tw: Math.random() * Math.PI * 2,
-                pulseSpeed: 1200 + Math.random() * 1200,
-                r: (s.isMajor ? 1.45 : 0.95) + Math.random() * 1.0,
-                isMajor: s.isMajor || false
-              }))
-              constellationSystems.push({
-                name: c.name,
-                coords: c.coords,
-                stars: cStars,
-                connections: c.connections
-              })
-            }
           }
         }
 
@@ -478,14 +342,13 @@ const { class: className } = Astro.props
           const dt = lastDrawTime ? Math.min(0.05, (t - lastDrawTime) / 1000) : 1 / 60
           lastDrawTime = t
 
-          if (currentTheme === 'stars') {
-            ctx.clearRect(0, 0, width, height)
-          } else if (currentTheme === 'ocean' || currentTheme === 'sky' || currentTheme === 'moon') {
-            // Transparent — WebGL layer underneath provides all atmosphere
-            ctx.clearRect(0, 0, width, height)
-          } else {
-            ctx.clearRect(0, 0, width, height)
-          }
+          // Ocean and Sky live entirely in the WebGL layer, so this one is only
+          // touched while there is lightning to show
+          const idle = currentTheme === 'ocean' ||
+            (currentTheme === 'sky' && lightningFlash <= 0 && !lightningBolts.length)
+          if (idle && blank) return
+          blank = idle
+          ctx.clearRect(0, 0, width, height)
 
           if (currentTheme === 'moon' || currentTheme === 'stars') {
              // Draw background constellations
@@ -550,100 +413,8 @@ const { class: className } = Astro.props
                  ctx.globalAlpha = alpha
                  ctx.fill()
                }
-               
-               // Draw Constellation Label (Name + Coords)
-               if (c.name) {
-                 let sumX = 0, maxY = -9999
-                 for (let s of c.stars) {
-                   const sx = s.relX * width + dx
-                   const sy = s.relY * height + dy
-                   sumX += sx
-                   if (sy > maxY) maxY = sy
-                 }
-                 const labelX = sumX / c.stars.length
-                 const labelY = maxY + 22
-                 
-                 ctx.globalAlpha = isMoon ? 0.35 * linePulse : 0.45 * linePulse
-                 ctx.textAlign = 'center'
-                 
-                 // Draw Name (spaced out uppercase)
-                 ctx.font = "500 9px 'Outfit', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif"
-                 ctx.fillStyle = isMoon ? '#cbd5e1' : '#c084fc'
-                 const spacedName = c.name.toUpperCase().split('').map(char => char === ' ' ? '   ' : char + ' ').join('')
-                 ctx.fillText(spacedName, labelX, labelY)
-                 
-                 // Draw Coordinates below name
-                 if (c.coords) {
-                   ctx.font = "400 7px 'Outfit', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif"
-                   ctx.fillStyle = isMoon ? '#94a3b8' : '#a78bfa'
-                   ctx.globalAlpha = isMoon ? 0.25 * linePulse : 0.35 * linePulse
-                   ctx.fillText(c.coords, labelX, labelY + 9)
-                 }
-               }
              }
              ctx.restore()
-              // Spawn a satellite periodically (more active for stars theme)
-              const maxSatellites = isMoon ? 1 : 2
-              const spawnProb = isMoon ? 0.001 : 0.0015
-              if (satellites.length < maxSatellites && Math.random() < spawnProb) {
-                const direction = Math.random() > 0.5 ? 1 : -1;
-                const startX = direction === 1 ? -60 : width + 60;
-                const startY = height * 0.12 + Math.random() * height * 0.38;
-                const speed = (0.35 + Math.random() * 0.45) * direction;
-                satellites.push({
-                  x: startX,
-                  y: startY,
-                  vx: speed,
-                  vy: (Math.random() - 0.5) * 0.08,
-                  blinkTimer: 0,
-                  blinkRate: 35 + Math.floor(Math.random() * 20),
-                  size: 4 + Math.random() * 3
-                });
-              }
-
-              // Update and draw satellites
-              for (let i = satellites.length - 1; i >= 0; i--) {
-                const sat = satellites[i];
-                sat.x += sat.vx;
-                sat.y += sat.vy;
-                sat.blinkTimer++;
-
-                if (sat.x < -100 || sat.x > width + 100) {
-                  satellites.splice(i, 1);
-                  continue;
-                }
-
-                ctx.save();
-                ctx.translate(sat.x, sat.y);
-                
-                // Solar panels
-                ctx.fillStyle = 'rgba(148, 163, 184, 0.45)';
-                ctx.fillRect(-12, -1.5, 24, 3);
-                ctx.fillStyle = 'rgba(56, 189, 248, 0.6)';
-                ctx.fillRect(-10, -1, 8, 2);
-                ctx.fillRect(2, -1, 8, 2);
-
-                // Central body
-                ctx.fillStyle = '#e2e8f0';
-                ctx.beginPath();
-                ctx.arc(0, 0, 2.5, 0, Math.PI * 2);
-                ctx.fill();
-
-                // Blinking LED
-                const isBlinkOn = Math.floor(sat.blinkTimer / sat.blinkRate) % 2 === 0;
-                if (isBlinkOn) {
-                  const isRed = Math.floor(sat.blinkTimer / (sat.blinkRate * 2)) % 2 === 0;
-                  ctx.fillStyle = isRed ? 'rgba(239, 68, 68, 0.95)' : 'rgba(59, 130, 246, 0.95)';
-                  ctx.shadowColor = isRed ? '#ef4444' : '#3b82f6';
-                  ctx.shadowBlur = 5;
-                  ctx.beginPath();
-                  ctx.arc(0, -1.8, 1.2, 0, Math.PI * 2);
-                  ctx.fill();
-                  ctx.shadowBlur = 0;
-                }
-                ctx.restore();
-              }
-
               // A shooting star every several seconds, so each one feels lucky
               if (meteors.length < 2 && Math.random() < (isMoon ? 0.0018 : 0.003)) {
                 const speed = 9 + Math.random() * 7
@@ -664,117 +435,7 @@ const { class: className } = Astro.props
             }
 
           for (let p of particles) {
-            if (currentTheme === 'stars' || currentTheme === 'moon') {
-              p.x += p.vx
-              p.y += p.vy
-              if (p.x > width + 30) p.x = -30
-              if (p.x < -30) p.x = width + 30
-              if (p.y > height + 30) { p.y = -30; p.x = Math.random() * width }
-              if (p.y < -30) p.y = height + 30
-              if (p.isSpaceStation) {
-                // Update rotation and blink
-                p.rotation += p.rotSpeed
-                p.blinkPhase = (p.blinkPhase || 0) + 1
-                // Respawn when off-screen
-                if (p.x > width + 250) {
-                  p.x = -250
-                  p.y = height * 0.12 + Math.random() * height * 0.35
-                }
-                ctx.save()
-                ctx.translate(p.x, p.y)
-                ctx.rotate(Math.sin(p.rotation) * 0.03) // very subtle wobble
-                ctx.globalAlpha = 0.75
-
-                const tLen = p.trussLen || 60
-                const pW = p.panelW || 18
-                const pH = p.panelH || 35
-
-                // Main truss (horizontal beam)
-                ctx.strokeStyle = 'rgba(203, 213, 225, 0.65)'
-                ctx.lineWidth = 1.8
-                ctx.beginPath()
-                ctx.moveTo(-tLen, 0)
-                ctx.lineTo(tLen, 0)
-                ctx.stroke()
-
-                // Solar panel arrays (4 panels — 2 on each side of truss)
-                const panelPositions = [-tLen + 5, -tLen * 0.35, tLen * 0.35, tLen - 5]
-                for (let pi = 0; pi < panelPositions.length; pi++) {
-                  const px = panelPositions[pi]
-                  const panelAngle = Math.sin(p.rotation * 0.5 + pi) * 0.04
-                  ctx.save()
-                  ctx.translate(px, 0)
-                  ctx.rotate(panelAngle)
-
-                  // Panel frame
-                  ctx.fillStyle = 'rgba(148, 163, 184, 0.4)'
-                  ctx.fillRect(-pW / 2, -pH / 2, pW, pH)
-
-                  // Solar cells (blue shimmer)
-                  ctx.fillStyle = 'rgba(56, 140, 220, 0.55)'
-                  const cellRows = 4
-                  const cellCols = 2
-                  const cw = (pW - 4) / cellCols
-                  const ch = (pH - 4) / cellRows
-                  for (let cr = 0; cr < cellRows; cr++) {
-                    for (let cc = 0; cc < cellCols; cc++) {
-                      ctx.fillRect(-pW / 2 + 2 + cc * cw, -pH / 2 + 2 + cr * ch, cw - 1, ch - 1)
-                    }
-                  }
-                  ctx.restore()
-                }
-
-                // Habitat modules (central cylinders)
-                ctx.fillStyle = 'rgba(226, 232, 240, 0.65)'
-                ctx.beginPath()
-                ctx.ellipse(-4, 0, 6, 3.5, 0, 0, Math.PI * 2)
-                ctx.fill()
-                ctx.beginPath()
-                ctx.ellipse(6, 0, 5, 3, 0, 0, Math.PI * 2)
-                ctx.fill()
-                ctx.fillStyle = 'rgba(203, 213, 225, 0.5)'
-                ctx.beginPath()
-                ctx.ellipse(-14, 0, 4, 2.5, 0, 0, Math.PI * 2)
-                ctx.fill()
-
-                // Radiator panel (vertical thin fin)
-                ctx.fillStyle = 'rgba(180, 190, 200, 0.35)'
-                ctx.fillRect(-2, -14, 4, 8)
-                ctx.fillRect(-2, 6, 4, 8)
-
-                // Navigation lights (blinking red/green)
-                const blinkOn = Math.floor(p.blinkPhase / 40) % 2 === 0
-                if (blinkOn) {
-                  ctx.fillStyle = 'rgba(239, 68, 68, 0.9)'
-                  ctx.shadowColor = '#ef4444'
-                  ctx.shadowBlur = 4
-                  ctx.beginPath()
-                  ctx.arc(-tLen, 0, 1.4, 0, Math.PI * 2)
-                  ctx.fill()
-                  ctx.fillStyle = 'rgba(34, 197, 94, 0.9)'
-                  ctx.shadowColor = '#22c55e'
-                  ctx.beginPath()
-                  ctx.arc(tLen, 0, 1.4, 0, Math.PI * 2)
-                  ctx.fill()
-                  ctx.shadowBlur = 0
-                }
-
-                // White docking light on center module
-                const dockBlink = Math.floor(p.blinkPhase / 60) % 3 === 0
-                if (dockBlink) {
-                  ctx.fillStyle = 'rgba(255, 255, 255, 0.95)'
-                  ctx.shadowColor = '#ffffff'
-                  ctx.shadowBlur = 6
-                  ctx.beginPath()
-                  ctx.arc(0, -4, 1.0, 0, Math.PI * 2)
-                  ctx.fill()
-                  ctx.shadowBlur = 0
-                }
-
-                ctx.restore()
-                continue // skip normal particle drawing
-              }
-            } else if (currentTheme === 'sun') {
+            if (currentTheme === 'sun') {
               if (p.isEmber) {
                 p.x += p.vx
                 p.y += p.vy
@@ -807,53 +468,8 @@ const { class: className } = Astro.props
                 const alpha = p.baseAlpha * (1 - riseRatio) * (0.3 + 0.7 * Math.abs(Math.sin(t / p.pulseSpeed + p.tw)))
                 ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fillStyle = p.color; ctx.globalAlpha = Math.max(0, alpha); ctx.fill()
               }
-            } else if (currentTheme === 'sky') {
-              if (p.isPetal) {
-                // Gusts carry the petals along, each a little differently
-                const gust = 1 + 0.45 * Math.sin(t * 0.00035 + p.y * 0.004)
-                p.x += p.vx * gust * dt
-                p.y += (p.vy + Math.sin(t * 0.0011 + p.tw) * p.r * 2.2) * dt
-                p.angle += p.spinSpeed * dt
-                p.tumble += p.tumbleSpeed * dt
-                if (p.x > width + 20 || p.y > height + 20) {
-                  p.x = -20
-                  p.y = Math.random() * height * 0.85
-                }
-                const turn = Math.cos(p.tumble)
-                ctx.save()
-                ctx.translate(p.x, p.y)
-                ctx.rotate(p.angle)
-                ctx.scale(1, 0.25 + 0.75 * Math.abs(turn))
-                ctx.beginPath()
-                ctx.moveTo(-p.r, 0)
-                ctx.bezierCurveTo(-p.r * 0.5, -p.r * 0.85, p.r * 0.6, -p.r * 0.8, p.r, -p.r * 0.2)
-                ctx.lineTo(p.r * 0.78, 0)
-                ctx.lineTo(p.r, p.r * 0.2)
-                ctx.bezierCurveTo(p.r * 0.6, p.r * 0.8, -p.r * 0.5, p.r * 0.85, -p.r, 0)
-                ctx.fillStyle = p.color
-                ctx.globalAlpha = p.baseAlpha * (0.62 + 0.38 * turn)
-                ctx.fill()
-                ctx.restore()
-              } else if (p.isBird) {
-                // The whole flock crosses the page, then stays away for a while
-                const flight = ((t * 0.000016 + 0.12) % 1.5) * 1.15 - 0.08
-                const birdX = width * flight - p.row * 19
-                const birdY = height * (0.3 - 0.1 * flight) + p.side * p.row * 7 + p.jitter + Math.sin(t * 0.0006 + p.row) * 4
-                const flap = Math.sin(t * 0.001 * p.wingSpeed + p.wingPhase)
-                const span = 6.5
-                ctx.beginPath()
-                ctx.moveTo(birdX - span, birdY - flap * 3.4)
-                ctx.quadraticCurveTo(birdX - span * 0.45, birdY - 2.2 - flap * 1.4, birdX, birdY)
-                ctx.quadraticCurveTo(birdX + span * 0.45, birdY - 2.2 - flap * 1.4, birdX + span, birdY - flap * 3.4)
-                ctx.globalAlpha = 0.8
-                ctx.strokeStyle = 'rgb(24, 14, 42)'
-                ctx.lineWidth = 1.3
-                ctx.lineCap = 'round'
-                ctx.stroke()
-              }
             }
           }
-            // Reset alpha after any sky particle draws that may set it
             ctx.globalAlpha = 1
 
           for (let i = meteors.length - 1; i >= 0; i--) {
@@ -907,10 +523,6 @@ const { class: className } = Astro.props
                 ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fillStyle = s.color; ctx.globalAlpha = s.life * 0.65; ctx.fill()
               }
             }
-          }
-
-          if (currentTheme === 'ocean') {
-            if (seaLife) drawSeaLife(ctx, seaLife, t / 1000, width, height)
           }
 
           if (currentTheme === 'sky') {
