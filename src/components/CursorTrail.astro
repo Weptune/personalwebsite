@@ -5,6 +5,7 @@
 <canvas
   id="cursor-trail-canvas"
   aria-hidden="true"
+  transition:persist="cursor-trail"
   class="pointer-events-none fixed inset-0 z-[9999]"
   style="display: none"
 ></canvas>
@@ -51,6 +52,10 @@
       canvas.height = h
     }
     resize()
+    const onResize = () => {
+      resize()
+      wake()
+    }
 
     let mx = -999
     let my = -999
@@ -202,16 +207,21 @@
     const onMove = (e: MouseEvent) => {
       pendingX = e.clientX
       pendingY = e.clientY
-      if (!isRunning && !document.hidden) {
-        isRunning = true
-        raf = requestAnimationFrame(draw)
-      }
+      wake()
+    }
+
+    // Draw again if the loop is asleep
+    const wake = () => {
+      if (isRunning || document.hidden) return
+      isRunning = true
+      raf = requestAnimationFrame(draw)
     }
 
     const onThemeChange = () => {
       theme = getTheme()
       particles.length = 0
       history.length = 0
+      wake()
     }
 
     const onVisibilityChange = () => {
@@ -444,9 +454,8 @@
         }
       }
 
-      // When no particles remain and mouse is stationary, sleep the loop to save 100% CPU/GPU
-      if (particles.length === 0 && history.length === 0 && pendingX < 0) {
-        ctx.clearRect(0, 0, w, h)
+      // Nothing left to animate: sleep and leave the last frame up until the mouse moves
+      if (particles.length === 0 && !(pendingX > 0)) {
         isRunning = false
         return
       }
@@ -454,13 +463,13 @@
       raf = requestAnimationFrame(draw)
     }
 
-    window.addEventListener('resize', resize)
+    window.addEventListener('resize', onResize)
     document.addEventListener('mousemove', onMove, { passive: true })
     document.addEventListener('celestial-theme-change', onThemeChange)
     document.addEventListener('visibilitychange', onVisibilityChange)
 
     return () => {
-      window.removeEventListener('resize', resize)
+      window.removeEventListener('resize', onResize)
       document.removeEventListener('mousemove', onMove)
       document.removeEventListener('celestial-theme-change', onThemeChange)
       document.removeEventListener('visibilitychange', onVisibilityChange)
@@ -470,10 +479,15 @@
   }
 
   let cleanup: (() => void) | null = null
+  let activeCanvas: HTMLElement | null = null
 
   function setup() {
+    // The canvas persists across navigations, so a running trail is left alone
+    const canvas = document.getElementById('cursor-trail-canvas')
+    if (cleanup && canvas === activeCanvas) return
     cleanup?.()
     cleanup = initTrail() ?? null
+    activeCanvas = canvas
   }
 
   setup()
