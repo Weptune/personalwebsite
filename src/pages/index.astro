@@ -5,22 +5,14 @@ import PageHead from '@/components/PageHead.astro'
 import Poll from '@/components/Poll.astro'
 import SpotifyWidget from '@/components/SpotifyWidget'
 import { buttonVariants } from '@/components/ui/button'
+import { SITE } from '@/consts'
 import Layout from '@/layouts/Layout.astro'
-import { getAllWritingPosts } from '@/lib/data-utils'
-import { getCollection } from 'astro:content'
+import { getRecentPosts } from '@/lib/data-utils'
 
-const latestPosts = (await getAllWritingPosts()).slice(0, 3)
-const albumCount = (await getCollection('albums')).length
-
-const HIGHLIGHTS = [
-  { href: '/research', label: 'research' },
-  { href: '/projects', label: 'projects' },
-  { href: '/thoughts', label: 'thoughts' },
-  { href: '/albums', label: `${albumCount} albums` },
-]
+const recentThoughts = await getRecentPosts(SITE.featuredPostCount)
 ---
 
-<Layout class="max-w-3xl">
+<Layout class="max-w-3xl pt-0">
   <PageHead slot="head" title="Home" />
   <section class="gothic-panel fade-in-up-soft relative">
     <div class="flex flex-col space-y-1.5 p-6 pb-2 relative">
@@ -57,54 +49,22 @@ const HIGHLIGHTS = [
       <div class="h-[1px] w-full bg-gradient-to-r from-transparent via-primary/25 to-transparent mt-4 mb-2"></div>
     </div>
     <div class="p-6 pt-0">
-      <p class="text-foreground mb-4 leading-relaxed">
-        im a 21 year old cs student with way too many interests. this website
-        serves as a repository for everything that makes me myself.
-      </p>
-      <p class="text-muted-foreground border-primary/20 mb-5 border-l-2 pl-4 font-[Playfair_Display,serif] text-sm leading-relaxed italic">
+      <p class="text-muted-foreground mb-2 text-sm leading-relaxed italic border-l-2 border-primary/20 pl-4">
+        All the being and the doing, expansive, glittering, vocal, evaporated;
+        and one shrunk, with a sense of solemnity, to being oneself, a
+        wedge-shaped core of darkness, something invisible to others.<br />
+        Although she continued to knit, and sat erect, it was thus that she felt
+        herself; and this self having shed its attachments was free for the strangest
+        adventures.<br />
+        When life sank down for a moment, the range of experience seemed limitless.
+        Beneath it is all dark, it is all spreading, it is unfathomably deep; but
         now and again we rise to the surface and that is what you see us by.
       </p>
-      <nav class="flex flex-wrap gap-x-5 gap-y-2 text-sm" aria-label="Highlights">
-        {
-          HIGHLIGHTS.map(({ href, label }) => (
-            <Link href={href} class="group">
-              {label}{' '}
-              <span class="inline-block transition-transform group-hover:translate-x-1">&rarr;</span>
-            </Link>
-          ))
-        }
-      </nav>
-    </div>
-  </section>
-
-  <section class="fade-in-up-soft flex flex-col gap-y-4">
-    <h2 class="sky-backing w-fit px-4 py-1.5 text-2xl font-medium">Latest posts</h2>
-    <ul class="flex flex-col gap-y-4 [&_img]:aspect-video [&_img]:w-full">
-      {
-        latestPosts.map((post) => (
-          <li>
-            <BlogCard entry={post} />
-          </li>
-        ))
-      }
-    </ul>
-    <div class="sky-backing mx-auto flex flex-wrap justify-center">
-      {
-        ['thoughts', 'research', 'maths'].map((section) => (
-          <Link
-            href={`/${section}`}
-            class={buttonVariants({ variant: 'ghost' }) + ' group'}
-          >
-            All {section}
-            <span class="ml-1.5 transition-transform group-hover:translate-x-1">&rarr;</span>
-          </Link>
-        ))
-      }
     </div>
   </section>
 
   <Poll />
-  <div class="sky-backing mx-auto w-fit px-4 py-2 text-center text-xs tracking-widest text-primary font-mono uppercase font-semibold [text-shadow:0_1px_8px_rgba(0,0,0,0.9)]">
+  <div class="mt-3 text-center text-xs tracking-widest text-primary font-mono uppercase font-semibold [text-shadow:0_1px_8px_rgba(0,0,0,0.9)]">
     ↑ Want a different vibe? <button type="button" id="theme-switch-hint" class="bg-transparent border-none p-0 text-xs tracking-widest text-primary font-mono uppercase font-semibold cursor-pointer underline hover:text-primary transition-colors">Try another theme</button>
   </div>
 
@@ -165,6 +125,30 @@ const HIGHLIGHTS = [
         </h2>
       </div>
     </a>
+  </section>
+
+  <section class="fade-in-up-soft flex flex-col gap-y-4">
+    <h2 class="text-2xl font-medium">Latest posts</h2>
+    <ul class="flex flex-col gap-y-4">
+      {
+        recentThoughts.map((post) => (
+          <li>
+            <BlogCard entry={post} />
+          </li>
+        ))
+      }
+    </ul>
+    <div class="flex justify-center">
+      <Link
+        href="/thoughts"
+        class={buttonVariants({ variant: 'ghost' }) + ' group'}
+      >
+        See all posts <span
+          class="ml-1.5 transition-transform group-hover:translate-x-1"
+          >&rarr;</span
+        >
+      </Link>
+    </div>
   </section>
 
   <!-- Spotify Currently Playing Status -->
