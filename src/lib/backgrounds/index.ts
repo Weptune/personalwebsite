@@ -1,0 +1,178 @@
+import { Renderer, type Scene } from './gl'
+import { moonScene } from './moon'
+import { oceanScene } from './ocean'
+import { skyScene } from './sky'
+import { starsScene } from './stars'
+import { sunScene } from './sun'
+
+export type CelestialTheme = 'stars' | 'sun' | 'ocean' | 'sky' | 'moon'
+
+/**
+ * `detail` is the share of the screen's own resolution to draw at. Stars and
+ * Moon are mostly painted ahead of time, so they can afford full sharpness;
+ * the others are soft, moving light and are recomputed every frame.
+ */
+const SCENES: Record<
+  CelestialTheme,
+  { create: (r: Renderer) => Scene; detail: number; maxDpr: number }
+> = {
+  stars: { create: starsScene, detail: 1, maxDpr: 2 },
+  moon: { create: moonScene, detail: 1, maxDpr: 2 },
+  sun: { create: sunScene, detail: 0.8, maxDpr: 1.5 },
+  ocean: { create: oceanScene, detail: 0.75, maxDpr: 1.5 },
+  sky: { create: skyScene, detail: 0.7, maxDpr: 1.5 },
+}
+
+export interface Background {
+  resize(width: number, height: number, quality?: number): void
+  draw(seconds: number, pointer?: { x: number; y: number; on: number }): void
+  dispose(): void
+}
+
+/** Sets a theme up on a canvas without starting any animation */
+export function createBackground(
+  canvas: HTMLCanvasElement,
+  theme: CelestialTheme,
+): Background | null {
+  const gl = canvas.getContext('webgl')
+  if (!gl) return null
+  const { create, detail, maxDpr } = SCENES[theme]
+  const renderer = new Renderer(gl)
+  let scene: Scene
+  try {
+    scene = create(renderer)
+  } catch (error) {
+    console.error(error)
+    renderer.dispose()
+    return null
+  }
+  let scale = 1
+
+  return {
+    resize(width, height, quality = 1) {
+      scale = Math.min(window.devicePixelRatio || 1, maxDpr) * detail * quality
+      canvas.width = Math.max(1, Math.round(width * scale))
+      canvas.height = Math.max(1, Math.round(height * scale))
+      scene.resize?.(canvas.width, canvas.height, scale)
+    },
+    draw(seconds, pointer) {
+      scene.draw({
+        time: seconds,
+        width: canvas.width,
+        height: canvas.height,
+        scale,
+        pointer: pointer
+          ? [pointer.x * scale, canvas.height - pointer.y * scale]
+          : [canvas.width / 2, canvas.height / 2],
+        pointerOn: pointer?.on ?? 0,
+      })
+    },
+    dispose: () => renderer.dispose(),
+  }
+}
+
+/**
+ * Phones resize the page whenever the address bar slides away. Redrawing for
+ * that would make scrolling stutter, so only real size changes count.
+ */
+export function isRealResize(
+  width: number,
+  height: number,
+  newWidth: number,
+  newHeight: number,
+) {
+  return newWidth !== width || Math.abs(newHeight - height) > 140
+}
+
+/** Runs a theme until the returned function is called */
+export function startBackground(
+  canvas: HTMLCanvasElement,
+  theme: CelestialTheme,
+  getPointer: () => { x: number; y: number } | null,
+): (() => void) | null {
+  const background = createBackground(canvas, theme)
+  if (!background) return null
+
+  let width = window.innerWidth
+  let height = window.innerHeight
+  let quality = 1
+  background.resize(width, height, quality)
+
+  const pointer = { x: width / 2, y: height / 2, on: 0 }
+  let frame = 0
+  let last = 0
+  let seconds = 0
+  // Frame pacing: total time and count since the last check
+  let spent = 0
+  let counted = 0
+  let paceBefore = 0
+  let settled = false
+
+  function render(now: number) {
+    frame = requestAnimationFrame(render)
+    if (document.hidden) {
+      last = 0
+      return
+    }
+    const elapsed = last ? now - last : 16
+    if (elapsed < 15) return
+    last = now
+    seconds += Math.min(elapsed, 100) / 1000
+
+    // Ease towards the pointer so nothing ever jumps
+    const at = getPointer()
+    const ease = 1 - Math.exp(-Math.min(elapsed, 100) / 140)
+    if (at) {
+      if (pointer.on < 0.01) Object.assign(pointer, at)
+      pointer.x += (at.x - pointer.x) * ease
+      pointer.y += (at.y - pointer.y) * ease
+    }
+    pointer.on += ((at ? 1 : 0) - pointer.on) * ease * 0.5
+
+    // On devices that can't keep up, trade some sharpness for smoothness
+    if (!settled && elapsed < 250) {
+      spent += elapsed
+      counted++
+    }
+    if (counted >= 90) {
+      const pace = spent / counted
+      spent = counted = 0
+      if (paceBefore && pace > paceBefore * 0.92) {
+        // Drawing less didn't help, so something else sets the pace (such as a
+        // phone's low power mode). Go back to the sharper picture and stay there.
+        quality /= 0.78
+        settled = true
+        background!.resize(width, height, quality)
+      } else if (pace > 25 && quality > 0.6) {
+        paceBefore = pace
+        quality *= 0.78
+        background!.resize(width, height, quality)
+      } else {
+        paceBefore = 0
+      }
+    }
+
+    background!.draw(seconds, pointer)
+  }
+  frame = requestAnimationFrame(render)
+
+  let settle = 0
+  function onResize() {
+    window.clearTimeout(settle)
+    settle = window.setTimeout(() => {
+      if (!isRealResize(width, height, window.innerWidth, window.innerHeight))
+        return
+      width = window.innerWidth
+      height = window.innerHeight
+      background!.resize(width, height, quality)
+    }, 120)
+  }
+  window.addEventListener('resize', onResize)
+
+  return () => {
+    cancelAnimationFrame(frame)
+    window.clearTimeout(settle)
+    window.removeEventListener('resize', onResize)
+    background.dispose()
+  }
+}
