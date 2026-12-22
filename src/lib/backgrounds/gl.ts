@@ -16,6 +16,11 @@ export interface Target {
   height: number
 }
 
+export interface Picture {
+  texture: WebGLTexture
+  loaded: boolean
+}
+
 /** What every scene receives when it draws a frame. */
 export interface Frame {
   /** Seconds since the scene started */
@@ -319,6 +324,71 @@ export class Renderer {
       this.mipmap(this.noiseTarget)
     }
     return this.noiseTarget.texture
+  }
+
+  /**
+   * A black and white picture, as a texture. It is black until it has loaded,
+   * and stays so if that fails. Sizes have to be powers of two.
+   */
+  picture(url: string): Picture {
+    const { gl } = this
+    const texture = gl.createTexture()!
+    const picture: Picture = { texture, loaded: false }
+    gl.bindTexture(gl.TEXTURE_2D, texture)
+    gl.texImage2D(
+      gl.TEXTURE_2D,
+      0,
+      gl.LUMINANCE,
+      1,
+      1,
+      0,
+      gl.LUMINANCE,
+      gl.UNSIGNED_BYTE,
+      new Uint8Array(1),
+    )
+    for (const side of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T])
+      gl.texParameteri(gl.TEXTURE_2D, side, gl.CLAMP_TO_EDGE)
+    let gone = false
+    this.disposers.push(() => {
+      gone = true
+      gl.deleteTexture(texture)
+    })
+
+    const image = new Image()
+    image.src = url
+    image.decode().then(
+      () => {
+        if (gone || gl.isContextLost()) return
+        gl.bindTexture(gl.TEXTURE_2D, texture)
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true)
+        gl.texImage2D(
+          gl.TEXTURE_2D,
+          0,
+          gl.LUMINANCE,
+          gl.LUMINANCE,
+          gl.UNSIGNED_BYTE,
+          image,
+        )
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false)
+        gl.generateMipmap(gl.TEXTURE_2D)
+        gl.texParameteri(
+          gl.TEXTURE_2D,
+          gl.TEXTURE_MIN_FILTER,
+          gl.LINEAR_MIPMAP_LINEAR,
+        )
+        // Keeps it crisp where it is seen edge on
+        const sharp = gl.getExtension('EXT_texture_filter_anisotropic')
+        if (sharp)
+          gl.texParameterf(
+            gl.TEXTURE_2D,
+            sharp.TEXTURE_MAX_ANISOTROPY_EXT,
+            Math.min(4, gl.getParameter(sharp.MAX_TEXTURE_MAX_ANISOTROPY_EXT)),
+          )
+        picture.loaded = true
+      },
+      () => console.warn(`Background picture did not load: ${url}`),
+    )
+    return picture
   }
 
   /** Runs a fragment shader over the whole canvas, or over a target */
