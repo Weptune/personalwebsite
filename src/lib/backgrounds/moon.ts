@@ -1,4 +1,5 @@
 import type { Renderer, Scene, Target } from './gl'
+import { earthView } from './earth'
 import { spacecraft } from './spacecraft'
 import { seeded, starColor, starField, type Star } from './points'
 
@@ -332,11 +333,13 @@ export function moonScene(r: Renderer): Scene {
   const paint = moonPainter(r)
   const scene = r.program(SCENE_FS)
   const drawStars = moonStars(r)
+  const earth = earthView(r)
   const craft = spacecraft(r, true)
   let surface: Target | null = null
   let place = { radius: 1, x: 0, y: 0 }
 
-  function resize(width: number, height: number, scale: number) {
+  function prepare(width: number, height: number, scale: number) {
+    earth.prepare(width, height)
     place = moonPlacement(width, height, scale)
     const size = place.radius > 330 ? 2048 : 1024
     if (surface?.width === size) return
@@ -345,8 +348,11 @@ export function moonScene(r: Renderer): Scene {
   }
 
   return {
-    prepare: resize,
-    resize,
+    prepare,
+    resize(width, height, scale) {
+      prepare(width, height, scale)
+      earth.resize(width, height)
+    },
     draw(f) {
       if (!surface) return
       const px = (f.pointer[0] / f.width - 0.5) * f.pointerOn
@@ -371,6 +377,7 @@ export function moonScene(r: Renderer): Scene {
         { u_surface: surface.texture, u_noise: r.noise() },
       )
       drawStars(f, [x, y, place.radius])
+      earth.draw(f, [x, y])
       craft(f)
     },
   }
