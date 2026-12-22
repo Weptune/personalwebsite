@@ -88,7 +88,7 @@ export function isRealResize(
 }
 
 /** The theme on screen, and others waiting on the same canvas to take over */
-let running: { canvas: HTMLCanvasElement; redraw: () => void } | null = null
+let running: { canvas: HTMLCanvasElement } | null = null
 const waiting = new Map<CelestialTheme, Background>()
 
 /** Sets a theme up while another one keeps playing, so it can start at once */
@@ -112,13 +112,10 @@ export function backgroundReady(theme: CelestialTheme) {
   }
 }
 
-/**
- * Draws the running theme again and returns its canvas, which can be copied
- * until the current task ends.
- */
-export function redrawBackground() {
-  running?.redraw()
-  return running?.canvas ?? null
+let held = false
+/** Stops drawing for as long as something covers the whole page */
+export function holdBackground(hold: boolean) {
+  held = hold
 }
 
 /** Runs a theme until the returned function is called */
@@ -148,7 +145,7 @@ export function startBackground(
   let paceBefore = 0
   let settled = false
 
-  const me = { canvas, redraw: () => background!.draw(seconds, pointer) }
+  const me = { canvas }
 
   function render(now: number) {
     frame = requestAnimationFrame(render)
@@ -170,6 +167,10 @@ export function startBackground(
       started = true
       running = me
       onReady(true)
+      return
+    }
+    if (held) {
+      last = 0
       return
     }
     const elapsed = last ? now - last : 16

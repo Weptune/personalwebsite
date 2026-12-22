@@ -94,20 +94,10 @@ function switchTo(theme: CelestialTheme) {
 
 const loadStage = () => import('@/lib/transitions')
 
-/** The theme that is sweeping in right now */
+/** The theme that is on its way in right now */
 let incoming: CelestialTheme | null = null
 /** Asked for meanwhile, to follow when it is done */
 let upNext: (() => void) | null = null
-
-/** Where the pointer last pressed: animations start from there */
-let pressed = { x: -1, y: -1, at: 0 }
-if (typeof document !== 'undefined') {
-  document.addEventListener(
-    'pointerdown',
-    (e) => (pressed = { x: e.clientX, y: e.clientY, at: performance.now() }),
-    { passive: true, capture: true },
-  )
-}
 
 /** Gets an animation ready early, for example while its button is hovered */
 export function warmTheme(theme: CelestialTheme) {
@@ -118,8 +108,9 @@ export function warmTheme(theme: CelestialTheme) {
 }
 
 /**
- * Changes the theme: the new sky sweeps in behind the page. Asking for the theme that is already
- * showing, or already on its way, changes nothing; another one waits its turn.
+ * Changes the theme behind a two-second full-screen animation. Asking for the
+ * theme that is already showing, or already on its way, changes nothing;
+ * another one waits its turn.
  */
 export async function changeTheme(
   theme: CelestialTheme,
@@ -142,12 +133,8 @@ export async function changeTheme(
     before()
     switchTo(theme)
   }
-  const recent = performance.now() - pressed.at < 1500
-  const from = recent
-    ? { x: pressed.x, y: pressed.y }
-    : { x: window.innerWidth / 2, y: window.innerHeight / 2 }
   try {
-    await (await loadStage()).play(theme, from, once)
+    await (await loadStage()).play(theme, once)
   } catch (error) {
     console.error(error)
   } finally {

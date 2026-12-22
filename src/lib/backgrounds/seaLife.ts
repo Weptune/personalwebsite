@@ -263,6 +263,7 @@ const JELLY_VS = `
 `
 const JELLY_FS = `
   ${SEA_LIGHT}
+  uniform float u_dim;
   varying float v_squeeze;
   void main() {
     vec3 n = normalize(v_normal);
@@ -292,7 +293,7 @@ const JELLY_FS = `
       float beads = 0.55 + 0.45 * sin(t * 150.0 + a * 9.0);
       c = tint * (0.10 + 0.13 * beads) * smoothstep(1.0, 0.1, t);
     }
-    gl_FragColor = vec4(c * (0.85 + 0.35 * v_squeeze) * fade, 1.0);
+    gl_FragColor = vec4(c * (0.85 + 0.35 * v_squeeze) * fade * (1.0 - u_dim), 1.0);
   }
 `
 
@@ -354,6 +355,10 @@ function jellyGeometry() {
   }
   return g
 }
+
+/** Glass-clear and glowing: it only adds light, less of it as `u_dim` nears 1 */
+export const jellyModel = (r: Renderer) =>
+  model(r, r.program(JELLY_FS, JELLY_VS), jellyGeometry(), 'glow')
 
 // --------------------------------------------------------------------- kelp
 
@@ -619,7 +624,7 @@ const KELP = [
 export function seaLife(r: Renderer) {
   const manta = model(r, r.program(MANTA_FS, MANTA_VS), mantaGeometry())
   const fish = model(r, r.program(FISH_FS, FISH_VS), fishGeometry())
-  const jelly = model(r, r.program(JELLY_FS, JELLY_VS), jellyGeometry(), 'glow')
+  const jelly = jellyModel(r)
   const kelp = model(r, r.program(KELP_FS, KELP_VS), kelpGeometry())
   const random = seeded(5)
   const middle = () => (random() + random() + random()) / 1.5 - 1
