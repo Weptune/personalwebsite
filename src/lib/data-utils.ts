@@ -130,6 +130,25 @@ export async function getRecentPosts(
   return posts.slice(0, count)
 }
 
+// The newest research and maths posts, `perSection` of each. Goes by date alone,
+// so posts pinned on their own section page don't crowd out newer ones.
+export async function getRecentWork(
+  perSection: number,
+): Promise<(CollectionEntry<'research'> | CollectionEntry<'maths'>)[]> {
+  const byDate = (
+    a: CollectionEntry<'research'> | CollectionEntry<'maths'>,
+    b: CollectionEntry<'research'> | CollectionEntry<'maths'>,
+  ) => b.data.date.valueOf() - a.data.date.valueOf()
+  const [research, maths] = await Promise.all([
+    getAllResearchPosts(),
+    getAllMathsPosts(),
+  ])
+  return [
+    ...research.sort(byDate).slice(0, perSection),
+    ...maths.sort(byDate).slice(0, perSection),
+  ].sort(byDate)
+}
+
 export async function getSortedTags(): Promise<
   { tag: string; count: number }[]
 > {
