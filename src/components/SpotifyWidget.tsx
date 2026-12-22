@@ -16,7 +16,7 @@ interface SpotifyData {
   profileUrl?: string;
 }
 
-const SPOTIFY_PROFILE_URL = import.meta.env.PUBLIC_SPOTIFY_PROFILE_URL || "https://open.spotify.com/user/31g2sn2kpe7d4b455b55555555";
+const SPOTIFY_PROFILE_URL = import.meta.env.PUBLIC_SPOTIFY_PROFILE_URL || "https://open.spotify.com/user/31n42jyzijwe5ckk4aqeidrdoroi?si=5c58209b33d34131";
 
 // How long failed refreshes can go on before a song stops counting as playing
 const STALE_AFTER_MS = 60_000;
@@ -162,8 +162,30 @@ export default function SpotifyWidget() {
     );
   }
 
-  // Nothing to show if no song could be loaded
-  if (!data?.title) return null;
+  // No song could be loaded: keep the section, and link to the profile instead
+  if (!data?.title) {
+    return (
+      <a
+        href={SPOTIFY_PROFILE_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="gothic-panel group flex items-center gap-3.5 p-4 w-full no-underline transition-all duration-300 hover:border-primary/40 shadow-lg hover:shadow-primary/5"
+      >
+        <span className="w-14 h-14 flex-shrink-0 bg-muted flex items-center justify-center rounded-md text-muted-foreground">
+          <Music className="w-6 h-6" aria-hidden="true" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-semibold text-foreground leading-tight group-hover:text-primary transition-colors">
+            What I listen to
+          </span>
+          <span className="block text-xs text-muted-foreground mt-1">
+            See my Spotify profile
+          </span>
+        </span>
+        <ExternalLink className="w-3.5 h-3.5 flex-shrink-0 text-muted-foreground group-hover:text-primary transition-colors" aria-hidden="true" />
+      </a>
+    );
+  }
 
   const { 
     isPlaying = false, 
