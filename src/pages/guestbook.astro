@@ -58,9 +58,9 @@ import Layout from '@/layouts/Layout.astro'
   </section>
 
   <section class="mt-8 flex flex-col gap-y-4 fade-in-up-soft">
-    <h2 class="text-xl font-medium">Entries</h2>
+    <h2 class="sky-backing w-fit px-4 py-1.5 text-xl font-medium">Entries</h2>
     <div id="gb-entries" class="flex flex-col gap-4">
-      <p class="text-muted-foreground text-sm">Loading...</p>
+      <p class="sky-backing text-muted-foreground w-fit px-3 py-1.5 text-sm">Loading...</p>
     </div>
   </section>
 </Layout>
@@ -103,7 +103,7 @@ import Layout from '@/layouts/Layout.astro'
     const root = document.getElementById('gb-entries')
     if (!root) return
     if (entries.length === 0) {
-      root.innerHTML = '<p class="text-muted-foreground text-sm">No entries yet. Be the first.</p>'
+      root.innerHTML = '<p class="sky-backing text-muted-foreground w-fit px-3 py-1.5 text-sm">No entries yet. Be the first.</p>'
       return
     }
     root.innerHTML = entries

@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Play, Pause, Music, ExternalLink } from 'lucide-react';
+import { Play, Pause, Music, ExternalLink, History } from 'lucide-react';
 
 interface SpotifyData {
   isPlaying: boolean;
+  playedAt?: number;
   title?: string;
   artist?: string;
   album?: string;
@@ -17,6 +18,18 @@ interface SpotifyData {
 
 const SPOTIFY_PROFILE_URL = import.meta.env.PUBLIC_SPOTIFY_PROFILE_URL || "https://open.spotify.com/user/31g2sn2kpe7d4b455b55555555";
 
+// How long failed refreshes can go on before a song stops counting as playing
+const STALE_AFTER_MS = 60_000;
+
+const formatPlayedAt = (playedAt: number) => {
+  const minutes = Math.max(0, Math.floor((Date.now() - playedAt) / 60_000));
+  const rtf = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
+  if (minutes < 1) return 'just now';
+  if (minutes < 60) return rtf.format(-minutes, 'minute');
+  if (minutes < 60 * 24) return rtf.format(-Math.floor(minutes / 60), 'hour');
+  return rtf.format(-Math.floor(minutes / (60 * 24)), 'day');
+};
+
 export default function SpotifyWidget() {
   const [data, setData] = useState<SpotifyData | null>(null);
   const [localProgress, setLocalProgress] = useState(0);
@@ -30,19 +43,27 @@ export default function SpotifyWidget() {
 
   // Fetch track data from our serverless endpoint
   const fetchSpotifyData = async () => {
+    let updated = false;
     try {
       const res = await fetch('/api/spotify.json');
       if (res.ok) {
         const json: SpotifyData = await res.json();
-        setData(json);
-        lastFetchedRef.current = Date.now();
-        if (json.progressMs !== undefined) {
-          setLocalProgress(json.progressMs);
+        // Error responses have no title: keep showing the last known song
+        if (json.title) {
+          updated = true;
+          setData(json);
+          lastFetchedRef.current = Date.now();
+          if (json.progressMs !== undefined) {
+            setLocalProgress(json.progressMs);
+          }
         }
       }
     } catch (err) {
       console.error('Error fetching Spotify data:', err);
     } finally {
+      if (!updated && Date.now() - lastFetchedRef.current > STALE_AFTER_MS) {
+        setData((prev) => (prev?.isPlaying ? { ...prev, isPlaying: false } : prev));
+      }
       setIsLoading(false);
     }
   };
@@ -141,16 +162,19 @@ export default function SpotifyWidget() {
     );
   }
 
+  // Nothing to show if no song could be loaded
+  if (!data?.title) return null;
+
   const { 
     isPlaying = false, 
-    title = "Silence is golden", 
-    artist = "Offline / Not listening", 
+    playedAt,
+    title, 
+    artist = "", 
     album = "", 
     albumImageUrl = "", 
     songUrl = "", 
-    durationMs,
-    source = 'lastfm'
-  } = data || {};
+    durationMs
+  } = data;
   const progressPercent = durationMs ? (localProgress / durationMs) * 100 : 0;
 
   return (
@@ -168,13 +192,15 @@ export default function SpotifyWidget() {
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
               </span>
               <span className="font-bold text-primary">
-                Listening now (via Last.fm)
+                Listening now
               </span>
             </>
           ) : (
             <>
-              <span className="inline-block h-2 w-2 rounded-full bg-slate-500"></span>
-              <span>{source === 'lastfm' ? 'Recently Played (Last.fm)' : 'Recently Played / Offline'}</span>
+              <History className="h-3 w-3" aria-hidden="true" />
+              <span>
+                Last played{playedAt ? ` · ${formatPlayedAt(playedAt)}` : ''}
+              </span>
             </>
           )}
         </div>
@@ -185,84 +211,78 @@ export default function SpotifyWidget() {
       </div>
 
       {/* Main Track Detail Area */}
-      {title ? (
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="flex items-center space-x-3.5 min-w-0">
-            {/* Album Art with pulse/spin effect */}
-            {albumImageUrl ? (
-              <div className="relative flex-shrink-0 w-14 h-14 rounded-md overflow-hidden shadow-md">
-                <img 
-                  src={albumImageUrl} 
-                  alt={album || 'Album Art'} 
-                  className={`w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 ${
-                    isPlaying ? 'animate-[spin_20s_linear_infinite]' : ''
-                  }`}
-                />
-                <div className="absolute inset-0 bg-black/10 mix-blend-overlay"></div>
-              </div>
-            ) : (
-              <div className="w-14 h-14 bg-muted flex items-center justify-center rounded-md text-muted-foreground">
-                <Music className="w-6 h-6" />
-              </div>
-            )}
-
-            {/* Title / Artist info */}
-            <div className="min-w-0 flex-1">
-              <h4 className="text-sm font-semibold truncate text-foreground leading-tight group-hover:text-primary transition-colors">
-                {title}
-              </h4>
-              <p className="text-xs text-muted-foreground truncate mt-1">
-                by {artist}
-              </p>
-              {album && (
-                <p className="text-[10px] text-muted-foreground/60 truncate mt-0.5">
-                  on {album}
-                </p>
-              )}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center space-x-3.5 min-w-0">
+          {/* Album Art with pulse/spin effect */}
+          {albumImageUrl ? (
+            <div className={`relative flex-shrink-0 w-14 h-14 overflow-hidden shadow-md ${isPlaying ? 'rounded-full' : 'rounded-md'}`}>
+              <img 
+                src={albumImageUrl} 
+                alt={album || 'Album Art'} 
+                className={`w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 ${
+                  isPlaying ? 'animate-[spin_20s_linear_infinite]' : 'opacity-70 grayscale-[60%]'
+                }`}
+              />
+              <div className="absolute inset-0 bg-black/10 mix-blend-overlay"></div>
             </div>
-          </div>
+          ) : (
+            <div className="w-14 h-14 bg-muted flex items-center justify-center rounded-md text-muted-foreground">
+              <Music className="w-6 h-6" />
+            </div>
+          )}
 
-          {/* Player controls / Waveform animation */}
-          <div className="flex items-center space-x-4 ml-auto md:ml-0 flex-shrink-0">
-            {/* Sound waves graphic */}
-            {isPlaying && (
-              <div className="flex items-end justify-center space-x-[2.5px] h-5 w-6 pb-[2px]">
-                <div className="w-[3px] rounded-full spotify-bar-1 bg-primary"></div>
-                <div className="w-[3px] rounded-full spotify-bar-2 bg-primary"></div>
-                <div className="w-[3px] rounded-full spotify-bar-3 bg-primary"></div>
-                <div className="w-[3px] rounded-full spotify-bar-4 bg-primary"></div>
-              </div>
-            )}
-
-            {/* Play Preview button */}
-            {data?.previewUrl ? (
-              <button 
-                onClick={togglePreview}
-                className="flex items-center justify-center w-9 h-9 rounded-full bg-primary/10 border border-primary/20 text-primary hover:bg-primary/20 hover:scale-105 transition-all select-none active:scale-95 focus:outline-none"
-                title={isPreviewPlaying ? "Pause Preview" : "Play 30s Preview"}
-              >
-                {isPreviewPlaying ? (
-                  <Pause className="w-4 h-4 fill-primary" />
-                ) : (
-                  <Play className="w-4 h-4 fill-primary translate-x-[1px]" />
-                )}
-              </button>
-            ) : (
-              <button 
-                disabled
-                className="flex items-center justify-center w-9 h-9 rounded-full bg-slate-500/10 border border-slate-500/20 text-slate-500/40 cursor-not-allowed select-none focus:outline-none"
-                title="Preview unavailable for this track"
-              >
-                <Play className="w-4 h-4 translate-x-[1px]" />
-              </button>
+          {/* Title / Artist info */}
+          <div className="min-w-0 flex-1">
+            <h4 className="text-sm font-semibold truncate text-foreground leading-tight group-hover:text-primary transition-colors">
+              {title}
+            </h4>
+            <p className="text-xs text-muted-foreground truncate mt-1">
+              by {artist}
+            </p>
+            {album && (
+              <p className="text-[10px] text-muted-foreground/60 truncate mt-0.5">
+                on {album}
+              </p>
             )}
           </div>
         </div>
-      ) : (
-        <div className="text-center py-4 text-xs text-muted-foreground">
-          No song currently playing.
+
+        {/* Player controls / Waveform animation */}
+        <div className="flex items-center space-x-4 ml-auto md:ml-0 flex-shrink-0">
+          {/* Sound waves graphic */}
+          {isPlaying && (
+            <div className="flex items-end justify-center space-x-[2.5px] h-5 w-6 pb-[2px]">
+              <div className="w-[3px] rounded-full spotify-bar-1 bg-primary"></div>
+              <div className="w-[3px] rounded-full spotify-bar-2 bg-primary"></div>
+              <div className="w-[3px] rounded-full spotify-bar-3 bg-primary"></div>
+              <div className="w-[3px] rounded-full spotify-bar-4 bg-primary"></div>
+            </div>
+          )}
+
+          {/* Play Preview button */}
+          {data?.previewUrl ? (
+            <button 
+              onClick={togglePreview}
+              className="flex items-center justify-center w-9 h-9 rounded-full bg-primary/10 border border-primary/20 text-primary hover:bg-primary/20 hover:scale-105 transition-all select-none active:scale-95 focus:outline-none"
+              title={isPreviewPlaying ? "Pause Preview" : "Play 30s Preview"}
+            >
+              {isPreviewPlaying ? (
+                <Pause className="w-4 h-4 fill-primary" />
+              ) : (
+                <Play className="w-4 h-4 fill-primary translate-x-[1px]" />
+              )}
+            </button>
+          ) : (
+            <button 
+              disabled
+              className="flex items-center justify-center w-9 h-9 rounded-full bg-slate-500/10 border border-slate-500/20 text-slate-500/40 cursor-not-allowed select-none focus:outline-none"
+              title="Preview unavailable for this track"
+            >
+              <Play className="w-4 h-4 translate-x-[1px]" />
+            </button>
+          )}
         </div>
-      )}
+      </div>
 
       {/* Progress Bar (like Discord status) */}
       {isPlaying && durationMs !== undefined && data?.progressMs !== undefined && (

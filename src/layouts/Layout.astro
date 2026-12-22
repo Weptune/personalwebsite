@@ -47,7 +47,7 @@ const { class: className } = Astro.props
       ></canvas>
     </div>
     <header
-      class="bg-transparent relative sticky top-0 z-50 divide-y backdrop-blur-sm xl:divide-none"
+      class="site-header relative sticky top-0 z-50 divide-y backdrop-blur-sm xl:divide-none"
     >
       <Header />
       <slot name="subposts-navigation" />
@@ -55,7 +55,7 @@ const { class: className } = Astro.props
     </header>
     <main
       class={cn(
-        'relative z-10 w-full mx-auto flex grow flex-col gap-y-6 px-4',
+        'relative z-10 w-full mx-auto flex grow flex-col gap-y-6 px-4 pt-6',
         className,
       )}
     >
@@ -3391,7 +3391,7 @@ const { class: className } = Astro.props
         const active = palettes[storedTheme] || palettes.stars
         const root = document.documentElement
         root.setAttribute('data-celestial-theme', storedTheme)
-        root.setAttribute('data-text-glow', localStorage.getItem('text-glow') || 'on')
+        root.setAttribute('data-text-glow', localStorage.getItem('text-glow') || 'off')
         root.style.colorScheme = 'dark'
         root.style.backgroundColor = active.ds2
         root.style.setProperty('--background', active.ds1)

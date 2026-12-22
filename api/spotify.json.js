@@ -35,6 +35,8 @@ export default async function handler(req, res) {
     }
 
     const isPlaying = track['@attr']?.nowplaying === 'true';
+    // Last.fm only dates finished plays, so this is empty while a song is playing
+    const playedAt = track.date?.uts ? Number(track.date.uts) * 1000 : undefined;
     const title = track.name;
     const artist = track.artist?.['#text'] || '';
     const album = track.album?.['#text'] || '';
@@ -67,6 +69,7 @@ export default async function handler(req, res) {
 
     return res.status(200).json({
       isPlaying,
+      playedAt,
       title,
       artist,
       album,
