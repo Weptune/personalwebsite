@@ -1,0 +1,34 @@
+The Earth in the Moon theme
+===========================
+
+Its pictures (src/assets/earth) were made from open data. All of it was
+reprojected, combined and shaded, so none of it is the original data, and none
+of these organizations endorse this site.
+
+City lights (lights.webp)
+  VIIRS day-night band, monthly composite for October 2023.
+  World Bank - Light Every Night was accessed on 22 December 2026 from
+  https://registry.opendata.aws/wb-light-every-night
+  Based on data from NOAA's National Centers for Environmental Information,
+  processed by the University of Michigan. World Bank open data licence,
+  https://creativecommons.org/licenses/by/4.0/
+
+Clouds (clouds.webp)
+  NOAA Global Mosaic of Geostationary Satellite Imagery, 9 November 2023,
+  00:00 UTC, with finer detail added by hand.
+  https://registry.opendata.aws/noaa-gmgsi
+
+Land and mountains (ground.webp)
+  Colour of the land: NASA Blue Marble, https://visibleearth.nasa.gov
+  Coasts and lakes: Natural Earth, https://www.naturalearthdata.com
+  Heights: Terrain Tiles, https://registry.opendata.aws/terrain-tiles, with
+  - SRTM and GMTED2010 terrain data courtesy of the U.S. Geological Survey;
+  - Global ETOPO1 terrain data, U.S. National Oceanic and Atmospheric
+    Administration;
+  - Europe terrain data produced using Copernicus data and information funded
+    by the European Union - EU-DEM layers;
+  - Austria terrain data (c) offene Daten Oesterreichs - Digitales
+    Gelaendemodell (DGM) Oesterreich;
+  - Norway terrain data (c) Kartverket;
+  - United Kingdom terrain data (c) Environment Agency copyright and/or
+    database right 2015. All rights reserved.

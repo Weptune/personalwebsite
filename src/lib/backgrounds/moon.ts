@@ -339,7 +339,6 @@ export function moonScene(r: Renderer): Scene {
   let place = { radius: 1, x: 0, y: 0 }
 
   function prepare(width: number, height: number, scale: number) {
-    earth.prepare(width, height)
     place = moonPlacement(width, height, scale)
     const size = place.radius > 330 ? 2048 : 1024
     if (surface?.width === size) return
