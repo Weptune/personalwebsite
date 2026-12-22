@@ -130,6 +130,11 @@ export class Renderer {
   private quad: WebGLBuffer
   private disposers: (() => void)[] = []
   private noiseTarget: Target | null = null
+  private noiseProgram: Program
+  private waitingSince = 0
+  private unchecked: { program: WebGLProgram; check: () => void }[] = []
+  /** Lets the browser compile shaders on another thread, where it can */
+  private parallel: { COMPLETION_STATUS_KHR: number } | null
 
   constructor(gl: WebGLRenderingContext) {
     this.gl = gl
@@ -137,6 +142,8 @@ export class Renderer {
     gl.getExtension('EXT_shader_texture_lod')
     gl.disable(gl.DEPTH_TEST)
     gl.disable(gl.BLEND)
+    this.parallel = gl.getExtension('KHR_parallel_shader_compile')
+    this.noiseProgram = this.program(NOISE_FS)
   }
 
   buffer(data: Float32Array): WebGLBuffer {
@@ -157,6 +164,27 @@ export class Renderer {
     return buffer
   }
 
+  /** False while shaders are still compiling. Throws if one of them failed. */
+  ready() {
+    const { gl, parallel } = this
+    if (!this.unchecked.length) return true
+    this.waitingSince ||= performance.now()
+    if (
+      parallel &&
+      // Some drivers only finish once they are asked for the result
+      performance.now() - this.waitingSince < 3000 &&
+      this.unchecked.some(
+        ({ program }) =>
+          !gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR),
+      ) &&
+      !gl.isContextLost()
+    )
+      return false
+    this.waitingSince = 0
+    this.unchecked.splice(0).forEach(({ check }) => check())
+    return true
+  }
+
   program(fragment: string, vertex = FULLSCREEN_VS): Program {
     const { gl } = this
     const program = gl.createProgram()!
@@ -173,16 +201,21 @@ export class Renderer {
       return shader
     })
     gl.linkProgram(program)
-    if (
-      !gl.getProgramParameter(program, gl.LINK_STATUS) &&
-      !gl.isContextLost()
-    ) {
-      const log = shaders.map((s) => gl.getShaderInfoLog(s)).join('\n')
-      throw new Error(
-        `Background shader failed: ${gl.getProgramInfoLog(program)}\n${log}`,
-      )
-    }
-    shaders.forEach((s) => gl.deleteShader(s))
+    this.unchecked.push({
+      program,
+      check: () => {
+        if (
+          !gl.getProgramParameter(program, gl.LINK_STATUS) &&
+          !gl.isContextLost()
+        ) {
+          const log = shaders.map((s) => gl.getShaderInfoLog(s)).join('\n')
+          throw new Error(
+            `Background shader failed: ${gl.getProgramInfoLog(program)}\n${log}`,
+          )
+        }
+        shaders.forEach((s) => gl.deleteShader(s))
+      },
+    })
     this.disposers.push(() => gl.deleteProgram(program))
 
     const locations = new Map<string, WebGLUniformLocation | null>()
@@ -196,7 +229,9 @@ export class Renderer {
           const at = locations.get(name)!
           if (typeof value === 'number') gl.uniform1f(at, value)
           else if (value.length === 2) gl.uniform2f(at, value[0], value[1])
-          else gl.uniform3f(at, value[0], value[1], value[2])
+          else if (value.length === 3)
+            gl.uniform3f(at, value[0], value[1], value[2])
+          else gl.uniform4f(at, value[0], value[1], value[2], value[3])
         }
       },
     }
@@ -278,7 +313,7 @@ export class Renderer {
     if (!this.noiseTarget) {
       const size = 512
       this.noiseTarget = this.target(size, size, true)
-      this.fill(this.program(NOISE_FS), { u_size: size }, {}, this.noiseTarget)
+      this.fill(this.noiseProgram, { u_size: size }, {}, this.noiseTarget)
       this.mipmap(this.noiseTarget)
     }
     return this.noiseTarget.texture

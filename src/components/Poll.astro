@@ -43,6 +43,9 @@ const OPTIONS = ['The Stars', 'The Sun', 'The Ocean', 'The Sky', 'The Moon'] as 
 </section>
 
 <script>
+  import type { CelestialTheme } from '@/lib/backgrounds'
+  import { changeTheme, warmTheme } from '@/lib/celestial-theme'
+
   const OPTIONS = ['The Stars', 'The Sun', 'The Ocean', 'The Sky', 'The Moon']
   const POLL_KEY = 'poll-choice'
   const POLL_HAS_VOTED_KEY = 'poll-has-voted'
@@ -57,6 +60,14 @@ const OPTIONS = ['The Stars', 'The Sun', 'The Ocean', 'The Sky', 'The Moon'] as 
     'The Ocean': 24,
     'The Sky': 33,
     'The Moon': 41
+  }
+
+  const THEME_OF: Record<string, CelestialTheme> = {
+    'The Stars': 'stars',
+    'The Sun': 'sun',
+    'The Ocean': 'ocean',
+    'The Sky': 'sky',
+    'The Moon': 'moon'
   }
 
   // The starting DB counts before our new votes are counted
@@ -150,73 +161,6 @@ const OPTIONS = ['The Stars', 'The Sun', 'The Ocean', 'The Sky', 'The Moon'] as 
     function getSelected(): string | null {
       const data = new FormData(f)
       return data.get('poll') as string | null
-    }
-
-    // Function to apply variables dynamically
-    function applyThemeVars(themeKey: string) {
-      const palettes: Record<string, Record<string, string>> = {
-        stars: {
-          p: 'oklch(0.76 0.22 295)',
-          c1: 'oklch(0.35 0.18 280)',
-          c2: 'oklch(0.28 0.15 200)',
-          c3: 'oklch(0.2 0.1 270)',
-          c4: 'oklch(0.22 0.12 300)',
-          c5: 'oklch(0.20 0.1 210)',
-          ds1: 'oklch(0.06 0.01 260)',
-          ds2: 'oklch(0.03 0 0)'
-        },
-        sun: {
-          p: 'oklch(0.85 0.08 75)',
-          c1: 'oklch(0.12 0.02 30)',
-          c2: 'oklch(0.10 0.015 50)',
-          c3: 'oklch(0.08 0.01 25)',
-          c4: 'oklch(0.11 0.02 35)',
-          c5: 'oklch(0.07 0.01 15)',
-          ds1: 'oklch(0.05 0.015 35)',
-          ds2: 'oklch(0.02 0.005 20)'
-        },
-        ocean: {
-          p: 'oklch(0.82 0.08 185)',
-          c1: 'oklch(0.24 0.10 195)',
-          c2: 'oklch(0.18 0.08 175)',
-          c3: 'oklch(0.15 0.06 210)',
-          c4: 'oklch(0.22 0.09 190)',
-          c5: 'oklch(0.14 0.05 230)',
-          ds1: 'oklch(0.05 0.02 200)',
-          ds2: 'oklch(0.02 0.01 220)'
-        },
-        sky: {
-          p: 'oklch(0.82 0.18 345)',
-          c1: 'oklch(0.24 0.09 340)',
-          c2: 'oklch(0.20 0.07 300)',
-          c3: 'oklch(0.18 0.06 320)',
-          c4: 'oklch(0.25 0.08 355)',
-          c5: 'oklch(0.16 0.05 270)',
-          ds1: 'oklch(0.05 0.02 280)',
-          ds2: 'oklch(0.02 0.01 300)'
-        },
-        moon: {
-          p: 'oklch(0.82 0 0)',
-          c1: 'oklch(0.08 0.01 240)',
-          c2: 'oklch(0.06 0.008 240)',
-          c3: 'oklch(0.04 0.005 240)',
-          c4: 'oklch(0.07 0.009 240)',
-          c5: 'oklch(0.05 0.006 240)',
-          ds1: 'oklch(0.03 0.005 240)',
-          ds2: 'oklch(0.01 0.002 240)'
-        }
-      }
-      const active = palettes[themeKey] || palettes.stars
-      const root = document.documentElement
-      root.setAttribute('data-celestial-theme', themeKey)
-      root.style.setProperty('--primary', active.p)
-      root.style.setProperty('--nebula-color-1', active.c1)
-      root.style.setProperty('--nebula-color-2', active.c2)
-      root.style.setProperty('--nebula-color-3', active.c3)
-      root.style.setProperty('--nebula-color-4', active.c4)
-      root.style.setProperty('--nebula-color-5', active.c5)
-      root.style.setProperty('--deep-space-1', active.ds1)
-      root.style.setProperty('--deep-space-2', active.ds2)
     }
 
     async function submitVote(choice: string): Promise<boolean> {
@@ -389,20 +333,9 @@ const OPTIONS = ['The Stars', 'The Sun', 'The Ocean', 'The Sky', 'The Moon'] as 
         localStorage.setItem(POLL_KEY, choice)
       } catch {}
       
-      const themeMap: Record<string, string> = {
-        'The Stars': 'stars',
-        'The Sun': 'sun',
-        'The Ocean': 'ocean',
-        'The Sky': 'sky',
-        'The Moon': 'moon'
-      }
-      const themeKey = themeMap[choice]
+      const themeKey = THEME_OF[choice]
       if (themeKey) {
-        localStorage.setItem('celestial-theme', themeKey)
-        applyThemeVars(themeKey)
-        document.dispatchEvent(new CustomEvent('celestial-theme-change', {
-          detail: { theme: themeKey }
-        }))
+        changeTheme(themeKey)
       }
 
       const localCounts = getLocalCounts()
@@ -480,9 +413,17 @@ const OPTIONS = ['The Stars', 'The Sun', 'The Ocean', 'The Sky', 'The Moon'] as 
       const newChoice = themeToOption[newTheme]
       if (newChoice && localStorage.getItem(POLL_KEY) !== newChoice) {
         castVote(newChoice)
+      } else if (newChoice && !resultsArea.hidden) {
+        updateResultsBars(getLocalCounts(), newChoice)
       }
     }
     document.addEventListener('celestial-theme-change', onCelestialThemeChange)
+
+    // Have the animation ready by the time an option is picked
+    f.addEventListener('pointerover', (e) => {
+      const option = (e.target as HTMLElement).closest('label')?.querySelector('input')?.value
+      if (option) warmTheme(THEME_OF[option])
+    })
 
     // Astro transition cleanup
     document.addEventListener('astro:before-swap', () => {

@@ -137,9 +137,12 @@ function birdGeometry() {
   return g
 }
 
+export const petalModel = (r: Renderer) =>
+  model(r, r.program(PETAL_FS, PETAL_VS), petalGeometry())
+
 /** Cherry blossom on the wind, and one loose flock flying home */
 export function petalsAndBirds(r: Renderer) {
-  const petal = model(r, r.program(PETAL_FS, PETAL_VS), petalGeometry())
+  const petal = petalModel(r)
   const bird = model(r, r.program(BIRD_FS, BIRD_VS), birdGeometry())
   const random = seeded(52)
   const petals = Array.from({ length: 58 }, () => {

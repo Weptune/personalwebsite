@@ -24,6 +24,8 @@ const SCENES: Record<
 }
 
 export interface Background {
+  /** False while shaders are still compiling. Throws if one of them failed. */
+  ready(): boolean
   resize(width: number, height: number, quality?: number): void
   draw(seconds: number, pointer?: { x: number; y: number; on: number }): void
   dispose(): void
@@ -49,6 +51,7 @@ export function createBackground(
   let scale = 1
 
   return {
+    ready: () => renderer.ready(),
     resize(width, height, quality = 1) {
       scale = Math.min(window.devicePixelRatio || 1, maxDpr) * detail * quality
       canvas.width = Math.max(1, Math.round(width * scale))
@@ -84,19 +87,56 @@ export function isRealResize(
   return newWidth !== width || Math.abs(newHeight - height) > 140
 }
 
+/** The theme on screen, and others waiting on the same canvas to take over */
+let running: { canvas: HTMLCanvasElement; redraw: () => void } | null = null
+const waiting = new Map<CelestialTheme, Background>()
+
+/** Sets a theme up while another one keeps playing, so it can start at once */
+export function prepareBackground(theme: CelestialTheme) {
+  if (!running || waiting.has(theme)) return
+  const { canvas } = running
+  const background = createBackground(canvas, theme)
+  if (!background) return
+  waiting.set(theme, background)
+  canvas.addEventListener('webglcontextlost', () => waiting.delete(theme), {
+    once: true,
+  })
+}
+
+/** False while a prepared theme is still compiling */
+export function backgroundReady(theme: CelestialTheme) {
+  try {
+    return waiting.get(theme)?.ready() ?? true
+  } catch {
+    return true // The start itself reports what is wrong
+  }
+}
+
+/**
+ * Draws the running theme again and returns its canvas, which can be copied
+ * until the current task ends.
+ */
+export function redrawBackground() {
+  running?.redraw()
+  return running?.canvas ?? null
+}
+
 /** Runs a theme until the returned function is called */
 export function startBackground(
   canvas: HTMLCanvasElement,
   theme: CelestialTheme,
   getPointer: () => { x: number; y: number } | null,
+  /** Called once: true when the first picture is up, false if there is none */
+  onReady: (shown: boolean) => void = () => {},
 ): (() => void) | null {
-  const background = createBackground(canvas, theme)
+  const background = waiting.get(theme) ?? createBackground(canvas, theme)
+  waiting.delete(theme)
   if (!background) return null
 
   let width = window.innerWidth
   let height = window.innerHeight
   let quality = 1
-  background.resize(width, height, quality)
+  let started = false
 
   const pointer = { x: width / 2, y: height / 2, on: 0 }
   let frame = 0
@@ -108,10 +148,28 @@ export function startBackground(
   let paceBefore = 0
   let settled = false
 
+  const me = { canvas, redraw: () => background!.draw(seconds, pointer) }
+
   function render(now: number) {
     frame = requestAnimationFrame(render)
     if (document.hidden) {
       last = 0
+      return
+    }
+    if (!started) {
+      try {
+        if (!background!.ready()) return
+        background!.resize(width, height, quality)
+        background!.draw(seconds, pointer)
+      } catch (error) {
+        console.error(error)
+        stop()
+        onReady(false)
+        return
+      }
+      started = true
+      running = me
+      onReady(true)
       return
     }
     const elapsed = last ? now - last : 16
@@ -164,15 +222,17 @@ export function startBackground(
         return
       width = window.innerWidth
       height = window.innerHeight
-      background!.resize(width, height, quality)
+      if (started) background!.resize(width, height, quality)
     }, 120)
   }
   window.addEventListener('resize', onResize)
 
-  return () => {
+  function stop() {
     cancelAnimationFrame(frame)
     window.clearTimeout(settle)
     window.removeEventListener('resize', onResize)
-    background.dispose()
+    background!.dispose()
+    if (running === me) running = null
   }
+  return stop
 }
