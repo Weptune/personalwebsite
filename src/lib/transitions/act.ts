@@ -1,13 +1,7 @@
 import type { Program, Renderer, Target } from '@/lib/backgrounds/gl'
 
-/** One moment of an animation */
-export interface Shot {
-  /** Seconds since the start */
-  time: number
-  /** 0 to 1: how far the old page has gone dark */
-  veil: number
-  /** 0 to 1: how far the animation has given way to the new theme */
-  lift: number
+/** How large the overlay is */
+export interface Size {
   /** Drawing buffer pixels */
   width: number
   height: number
@@ -15,7 +9,19 @@ export interface Shot {
   scale: number
 }
 
+/** One moment of an animation */
+export interface Shot extends Size {
+  /** Seconds since the start */
+  time: number
+  /** 0 to 1: how far the old page has gone dark */
+  veil: number
+  /** 0 to 1: how far the animation has given way to the new theme */
+  lift: number
+}
+
 export interface Act {
+  /** Paints what only has to be painted once. `draw` does it if this didn't. */
+  prepare?(size: Size): void
   draw(shot: Shot): void
 }
 
@@ -62,7 +68,6 @@ export function picture(r: Renderer, source: string) {
     target: Target | null = null,
   ) => {
     const width = target?.width ?? s.width
-    const height = target?.height ?? s.height
     const size = [s.width / s.scale, s.height / s.scale]
     r.fill(
       program,

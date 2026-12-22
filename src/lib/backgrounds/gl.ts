@@ -32,6 +32,8 @@ export interface Frame {
 }
 
 export interface Scene {
+  /** Does the slow part of `resize` ahead of time, before it is on screen */
+  prepare?(width: number, height: number, scale: number): void
   /** (Re)build anything that depends on the drawing buffer size */
   resize?(width: number, height: number, scale: number): void
   draw(frame: Frame): void

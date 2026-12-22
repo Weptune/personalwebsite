@@ -59,7 +59,7 @@ const GROUND_FS = `
   float cloud(vec2 p) { return texture2D(u_noise, p).r - 0.5; }
 
   // Craters scattered in a grid; big ones have flat floors
-  float craters(vec2 p, float density, float seed) {
+  float craters(vec2 p, float density, float seed, float often) {
     vec2 i = floor(p), f = fract(p);
     float h = 0.0;
     for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
@@ -74,7 +74,9 @@ const GROUND_FS = `
       float large = smoothstep(0.20, 0.34, size);
       float bowl = smoothstep(1.0, mix(0.10, 0.50, large), r);
       bowl += large * 0.10 * sin(r * 26.0) * smoothstep(0.5, 0.65, r) * smoothstep(1.0, 0.9, r);
-      float rim = exp(-pow((r - 1.02) / 0.15, 2.0)) + 0.35 * exp(-max(0.0, r - 1.0) * 3.5) * step(1.0, r);
+      // The wall drops over a pixel and a half, so its edge is never jagged
+      float wall = 3.0 / u_size * often / size;
+      float rim = exp(-pow((r - 1.02) / 0.15, 2.0)) + 0.35 * exp(-max(0.0, r - 1.0) * 3.5) * smoothstep(1.0 - wall, 1.0 + wall, r);
       float peak = large * exp(-r * r * 55.0) * 0.55;
       h += size * (0.34 * rim - 0.62 * bowl + 0.62 * peak) * mix(0.40, 1.0, fract(pick * 131.7));
     }
@@ -99,12 +101,12 @@ const GROUND_FS = `
     vec2 j = m + vec2(cloud(m * 2.0), cloud(m * 2.0 + 0.5)) * 0.03;
     float land = 1.0 - sea;
     float h = 0.0;
-    h += craters(j * 3.3 + 7.0, 0.26 * land, 11.0) / 3.3 * 0.7;
-    h += craters(j * 6.5 + 3.0, 0.50 * land + 0.05, 29.0) / 6.5;
-    h += craters(j * 13.0, 0.55 * land + 0.08, 53.0) / 13.0;
-    h += craters(j * 27.0, 0.55 * land + 0.10, 97.0) / 27.0;
-    h += craters(j * 55.0, 0.50 * land + 0.14, 151.0) / 55.0;
-    h += craters(m * 104.0, 0.45 * land + 0.16, 211.0) / 104.0;
+    h += craters(j * 3.3 + 7.0, 0.26 * land, 11.0, 3.3) / 3.3 * 0.7;
+    h += craters(j * 6.5 + 3.0, 0.50 * land + 0.05, 29.0, 6.5) / 6.5;
+    h += craters(j * 13.0, 0.55 * land + 0.08, 53.0, 13.0) / 13.0;
+    h += craters(j * 27.0, 0.55 * land + 0.10, 97.0, 27.0) / 27.0;
+    h += craters(j * 55.0, 0.50 * land + 0.14, 151.0, 55.0) / 55.0;
+    h += craters(m * 104.0, 0.45 * land + 0.16, 211.0, 104.0) / 104.0;
     // Rough highlands, and low wrinkles where the lava cooled
     h += (texture2D(u_noise, m * 3.1).b - 0.4) * 0.022 * land;
     h += (texture2D(u_noise, m * 11.0 + 0.4).b - 0.4) * 0.006 * (0.2 + land);
@@ -138,11 +140,15 @@ const GROUND_FS = `
     dist = acos(clamp(dot(n, c), -1.0, 1.0));
     side = normalize(vec3(c.z, 0.0, -c.x)); up = cross(c, side);
     a = atan(dot(n, up), dot(n, side));
-    streak = texture2D(u_noise, vec2(a * ${(0.95493 / 2).toFixed(5)}, 0.13 * ${i}.0 + dist * 0.05)).g;
-    streak = smoothstep(0.50, 0.78, streak + 0.10 * cloud(m * 6.0));
+    a += cloud(m * 2.0 + 0.7) * 0.9;
+    streak = textureAt(u_noise, vec2(a * ${(0.95493 / 2).toFixed(5)}, 0.13 * ${i}.0 + dist * 0.12), 0.0).g * 0.6
+      + textureAt(u_noise, vec2(a * 0.95493, 0.31 * ${i}.0 + dist * 0.5), 0.0).r * 0.4;
+    streak = smoothstep(0.46, 0.72, streak + 0.30 * cloud(m * 6.0));
     reach = exp(-dist / ${(reach * 0.42).toFixed(3)});
     albedo += streak * reach * ${reach > 1 ? '0.50' : '0.20'} * smoothstep(${angle(r)}, ${angle(r * 2.5)}, dist);
-    albedo += 0.30 * exp(-pow(dist / ${angle(r * 2.2)}, 2.0));`,
+    albedo += 0.26 * exp(-pow(dist / ${angle(r * 2.4)}, 2.0)) * (0.75 + cloud(m * 14.0));
+    dist /= ${angle(r)};
+    h += ${angle(r)} * (0.26 * exp(-pow((dist - 1.04) / 0.17, 2.0)) - 0.42 * smoothstep(1.0, 0.45, dist) + 0.20 * exp(-dist * dist * 40.0));`,
     ).join('')}
 
     float level = clamp((h + 0.20) / 0.40, 0.0, 1.0) * 255.0;
@@ -171,16 +177,20 @@ const SLOPE_FS = `
   }
 `
 
-const SCENE_FS = `
+/**
+ * The Moon in its night sky. `turn` rolls the disc, and `near` adds the dust
+ * and rubble that the painted surface is too coarse to hold.
+ */
+export const MOONLIT = `
   uniform vec2 u_resolution, u_center;
   uniform float u_radius, u_time;
   uniform vec3 u_light;
   uniform sampler2D u_surface, u_noise;
 
-  void main() {
-    vec2 p = (gl_FragCoord.xy - u_center) / u_radius;
+  vec3 moonlit(vec2 at, mat2 turn, float near) {
+    vec2 p = (at - u_center) / u_radius;
     float r = length(p);
-    vec2 s = gl_FragCoord.xy / u_resolution.y;
+    vec2 s = at / u_resolution.y;
 
     // Night sky: nearly black, with a cold drift of dust
     vec2 drift = vec2(u_time * 0.0009, -u_time * 0.0004);
@@ -198,7 +208,8 @@ const SCENE_FS = `
     float aa = 1.4 / u_radius;
     float disc = smoothstep(1.0 + aa, 1.0 - aa, r);
     if (disc > 0.0) {
-      vec2 q = p * min(1.0, 0.998 / max(r, 0.001));
+      vec2 q = turn * p * min(1.0, 0.998 / max(r, 0.001));
+      vec3 light = vec3(turn * u_light.xy, u_light.z);
       vec3 n = vec3(q, sqrt(max(0.0, 1.0 - dot(q, q))));
       vec4 surface = texture2D(u_surface, q / 1.02 * 0.5 + 0.5);
       vec3 b = vec3(surface.rg * 2.0 - 1.0, 0.0);
@@ -206,11 +217,11 @@ const SCENE_FS = `
 
       // Moon dust scatters light back evenly (Lommel-Seeliger), so the disc
       // stays bright right up to the edge
-      float smooth_ = dot(n, u_light);
-      float lit = max(0.0, dot(b, u_light)) * smoothstep(-0.05, 0.10, smooth_);
+      float smooth_ = dot(n, light);
+      float lit = max(0.0, dot(b, light)) * smoothstep(-0.05, 0.10, smooth_);
       // Near the terminator, look towards the sun for higher ground in the way
       if (smooth_ > -0.05 && smooth_ < 0.42) {
-        vec3 along = u_light - n * smooth_;
+        vec3 along = light - n * smooth_;
         float climb = max(0.02, smooth_) / max(0.05, length(along));
         vec2 dir = normalize(along).xy;
         float blocked = 0.0, step_ = 0.010;
@@ -223,6 +234,13 @@ const SCENE_FS = `
         // Not past the edge of the disc, where the map ends
         lit *= 1.0 - 0.94 * smoothstep(0.0, 0.32, blocked) * smoothstep(0.42, 0.26, smooth_) * smoothstep(0.985, 0.93, r);
       }
+      if (near > 0.0) {
+        float fine = 0.0, step2 = 0.0035;
+        fine += (texture2D(u_noise, q * 4.7).b - texture2D(u_noise, q * 4.7 + light.xy * step2 * 4.7).b) * 4.2;
+        fine += (texture2D(u_noise, q * 13.0).b - texture2D(u_noise, q * 13.0 + light.xy * step2 * 6.0).b) * 3.4;
+        float grain = texture2D(u_noise, q * 41.0).r - 0.5;
+        lit *= mix(1.0, clamp(1.0 + fine + grain * 0.45, 0.2, 1.9), near);
+      }
       float shade = lit / (lit + max(0.12, n.z) * 0.72) * 1.75;
       vec3 tone = mix(vec3(0.90, 0.94, 1.04), vec3(1.05, 1.0, 0.93), smoothstep(0.25, 0.85, surface.b));
       vec3 ground = tone * surface.b * surface.b * shade * 0.98;
@@ -230,9 +248,40 @@ const SCENE_FS = `
       ground += vec3(0.30, 0.44, 0.75) * surface.b * (0.010 + 0.016 * n.z);
       col = mix(col, ground, disc);
     }
-    gl_FragColor = vec4(dither(filmic(col)), 1.0);
+    return filmic(col);
   }
 `
+
+const SCENE_FS = `
+  ${MOONLIT}
+  void main() {
+    gl_FragColor = vec4(dither(moonlit(gl_FragCoord.xy, mat2(1.0), 0.0)), 1.0);
+  }
+`
+
+/** Sunlight from the left: how far round it is, and how high */
+export const PHASE = -0.86
+const LIFT = 0.2
+export const moonLight = (phase = PHASE, lift = LIFT) => [
+  Math.sin(phase) * Math.cos(lift),
+  Math.sin(lift),
+  Math.cos(phase) * Math.cos(lift),
+]
+
+/** Paints the near side of the Moon, for `moonlit` to light */
+export function moonPainter(r: Renderer) {
+  const paintGround = r.program(GROUND_FS)
+  const paintSlope = r.program(SLOPE_FS)
+  return (size: number) => {
+    const surface = r.target(size, size)
+    const ground = r.target(size, size)
+    r.fill(paintGround, { u_size: size }, { u_noise: r.noise() }, ground)
+    r.fill(paintSlope, { u_size: size }, { u_ground: ground.texture }, surface)
+    r.release(ground)
+    r.mipmap(surface)
+    return surface
+  }
+}
 
 function makeStars(): Star[] {
   const random = seeded(1969)
@@ -266,6 +315,8 @@ function makeStars(): Star[] {
   return stars
 }
 
+export const moonStars = (r: Renderer) => starField(r, makeStars(), 0.22)
+
 /** Sits in the free margin beside the page's column, or up top on a phone */
 export function moonPlacement(width: number, height: number, scale: number) {
   const margin = (width - 750 * scale) / 2
@@ -278,44 +329,33 @@ export function moonPlacement(width: number, height: number, scale: number) {
 }
 
 export function moonScene(r: Renderer): Scene {
-  const paintGround = r.program(GROUND_FS)
-  const paintSlope = r.program(SLOPE_FS)
+  const paint = moonPainter(r)
   const scene = r.program(SCENE_FS)
-  const drawStars = starField(r, makeStars(), 0.22)
+  const drawStars = moonStars(r)
   const craft = spacecraft(r, true)
   let surface: Target | null = null
   let place = { radius: 1, x: 0, y: 0 }
 
+  function resize(width: number, height: number, scale: number) {
+    place = moonPlacement(width, height, scale)
+    const size = place.radius > 330 ? 2048 : 1024
+    if (surface?.width === size) return
+    r.release(surface)
+    surface = paint(size)
+  }
+
   return {
-    resize(width, height, scale) {
-      place = moonPlacement(width, height, scale)
-      const size = place.radius > 330 ? 2048 : 1024
-      if (surface?.width === size) return
-      r.release(surface)
-      surface = r.target(size, size)
-      const ground = r.target(size, size)
-      r.fill(paintGround, { u_size: size }, { u_noise: r.noise() }, ground)
-      r.fill(
-        paintSlope,
-        { u_size: size },
-        { u_ground: ground.texture },
-        surface,
-      )
-      r.release(ground)
-      r.mipmap(surface)
-    },
+    prepare: resize,
+    resize,
     draw(f) {
       if (!surface) return
       const px = (f.pointer[0] / f.width - 0.5) * f.pointerOn
       const py = (f.pointer[1] / f.height - 0.5) * f.pointerOn
-      // Sunlight from the left; the terminator creeps, and leans with the pointer
-      const phase = -0.86 + Math.sin(f.time * 0.02) * 0.1 + px * 0.35
-      const lift = 0.2 + py * 0.25
-      const light = [
-        Math.sin(phase) * Math.cos(lift),
-        Math.sin(lift),
-        Math.cos(phase) * Math.cos(lift),
-      ]
+      // The terminator creeps, and leans with the pointer
+      const light = moonLight(
+        PHASE + Math.sin(f.time * 0.02) * 0.1 + px * 0.35,
+        LIFT + py * 0.25,
+      )
       const x = place.x - px * place.radius * 0.1
       const y = place.y - py * place.radius * 0.1
 

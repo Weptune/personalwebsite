@@ -3,15 +3,80 @@ import { spacecraft } from './spacecraft'
 import { seeded, starColor, starField, type Star } from './points'
 
 /** Shape of the large galaxy: how tightly its arms wind, and how we see it */
-const WIND = 3.1
-const ANGLE = -0.62
-const TILT = 0.42
+export const WIND = 3.1
+export const ANGLE = -0.62
+export const TILT = 0.42
+/** The painting is shown a touch larger, to leave room for the lens */
+export const SHOWN = 0.985
 
 /** Centre and radius, measured in screen heights from the middle */
-function galaxyPlace(width: number, height: number) {
+export function galaxyPlace(width: number, height: number) {
   const half = width / height / 2
   return [-half * 0.755, -0.2, Math.min(half * 0.36, 0.235)]
 }
+
+export const GALAXY = `
+  const float WIND = ${WIND.toFixed(2)};
+  // A tilted spiral: warm bulge, blue arms, torn dust lanes on their inner edge.
+  // Its brighter stars are added on top, one by one (see diskStars).
+  // p lies in its disc, flat_ is how high that is on screen. It can be wound
+  // less tightly, turned, and drawn with more detail for a near view.
+  vec4 spiral(vec2 p, float flat_, float tilt, float wind, float spin, float near) {
+    float r = length(p);
+    if (r > 1.9) return vec4(0.0, 0.0, 0.0, 1.0);
+    float turn = atan(p.y, p.x) - log(r + 0.05) * wind - spin;
+    // Noise drawn out along the arms, the way rotation shears real clouds
+    vec2 along = vec2(log(r + 0.05) * 1.3, turn / 3.14159265);
+    float big = textureAt(u_noise, along * vec2(1.0, 1.0), 0.0).r;
+    float mid = textureAt(u_noise, along * vec2(3.0, 2.0) + 0.3, 0.0).g;
+    float fine = textureAt(u_noise, along * vec2(8.0, 5.0) + 0.6, 0.0).r;
+    float feather = textureAt(u_noise, along * vec2(4.0, 3.0) + vec2(0.0, 0.5), 0.0).a;
+    float torn = textureAt(u_noise, mat2(cos(spin), -sin(spin), sin(spin), cos(spin)) * p * 0.9 + 0.2, 0.0).a;
+    float haze = 0.16, spread = 2.7;
+    if (near > 0.0) {
+      // Close up, billowing clouds and branching threads of dust instead of
+      // noise that is drawn out this far. They keep still as the arms wind.
+      float at = turn + log(r + 0.05) * WIND;
+      vec2 q = r * vec2(cos(at), sin(at));
+      vec2 fold = vec2(textureAt(u_noise, q * 0.9 + 0.11, 0.0).r, textureAt(u_noise, q * 0.9 + 0.63, 0.0).g) - 0.5;
+      vec2 w = q + fold * 0.16;
+      float billows = textureAt(u_noise, w * 1.7 + 0.2, 0.0).r * 0.60 + textureAt(u_noise, w * 5.3, 0.0).g * 0.27 + textureAt(u_noise, w * 15.0, 0.0).r * 0.13;
+      float knots = textureAt(u_noise, w * 4.1 + 0.5, 0.0).g * 0.62 + textureAt(u_noise, w * 13.0 + 0.7, 0.0).r * 0.38;
+      // Dust trails along the arms, and frays
+      vec2 trail = along * vec2(4.0, 2.0) + fold * 0.34;
+      float threads_ = textureAt(u_noise, trail + 0.3, 0.0).a * 0.50 + textureAt(u_noise, trail * vec2(2.0, 3.0) + 0.7, 0.0).a * 0.26 + textureAt(u_noise, w * 7.0 + 0.8, 0.0).a * 0.24;
+      mid = mix(mid, billows, near * 0.85);
+      fine = mix(fine, knots, near * 0.92);
+      feather = mix(feather, threads_, near);
+      torn = mix(torn, textureAt(u_noise, w * 2.3 + 0.35, 0.0).a * 0.7 + billows * 0.3, near);
+      haze = mix(haze, 0.02 + 0.38 * smoothstep(0.30, 0.72, billows), near);
+      spread = mix(spread, 2.25, near);
+    }
+
+    float wave = turn * 2.0 + (big - 0.5) * 2.6 + (mid - 0.5) * 1.1;
+    float arms = pow(0.5 + 0.5 * cos(wave), 2.2);
+    float disk = exp(-r * spread) * smoothstep(1.9, 0.6, r);
+    float clumps = smoothstep(mix(0.30, 0.38, near), mix(0.75, 0.64, near), mid * 0.6 + fine * 0.4);
+    vec3 tint = mix(vec3(1.0, 0.74, 0.52), vec3(0.36, 0.52, 1.0), smoothstep(0.04, 0.55, r + (arms - 0.5) * 0.16));
+    vec3 col = tint * disk * (haze + 1.75 * arms * (0.35 + 1.0 * clumps));
+
+    // Dust hugs the inside of each arm, with feathers reaching across
+    float lane = pow(0.5 + 0.5 * cos(wave + 1.35), 5.0);
+    float dust = lane * (0.55 + 1.3 * smoothstep(0.35, 0.8, mid)) + 0.95 * smoothstep(0.52, 0.85, feather * 0.6 + torn * 0.45);
+    dust *= smoothstep(0.05, 0.22, r) * smoothstep(1.5, 0.7, r);
+    col *= exp(-dust * vec3(1.15, 1.65, 2.1));
+
+    // Star-forming clouds, pink with hydrogen
+    float nursery = smoothstep(mix(0.62, 0.57, near), mix(0.78, 0.68, near), fine * 0.55 + mid * 0.45) * arms * smoothstep(0.12, 0.3, r) * smoothstep(1.2, 0.6, r);
+    col += vec3(1.0, 0.24, 0.42) * nursery * disk * 2.4;
+
+    float bulge = length(vec2(p.x, flat_ * 1.55 / mix(tilt, 1.0, 0.35)));
+    vec3 core = vec3(1.0, 0.78, 0.54) * (exp(-bulge * 10.0) * 1.2 + exp(-bulge * 34.0) * 1.9);
+    col += core * exp(-dust * vec3(0.5, 0.75, 0.95) * smoothstep(-0.02, 0.05, -flat_));
+    // How much of what lies behind shows through
+    return vec4(col, 1.0 - 0.75 * smoothstep(1.2, 0.2, r));
+  }
+`
 
 /**
  * The Milky Way over deep space. The gas, dust and galaxies hold still, so
@@ -35,46 +100,11 @@ const PAINT_FS = `
          + texture2D(u_noise, p * 5.9 + warp * 2.6 + 0.8).a * 0.18;
   }
 
-  // A tilted spiral: warm bulge, blue arms, torn dust lanes on their inner edge.
-  // Its brighter stars are added on top, one by one (see galaxyStars).
+  ${GALAXY}
   vec4 galaxy(vec2 p, float radius, float angle, float tilt) {
     float c = cos(angle), s = sin(angle);
     p = mat2(c, -s, s, c) * p / radius;
-    float flat_ = p.y;
-    p.y /= tilt;
-    float r = length(p);
-    if (r > 1.9) return vec4(0.0, 0.0, 0.0, 1.0);
-    float turn = atan(p.y, p.x) - log(r + 0.05) * ${WIND.toFixed(2)};
-    // Noise drawn out along the arms, the way rotation shears real clouds
-    vec2 along = vec2(log(r + 0.05) * 1.3, turn / 3.14159265);
-    float big = textureAt(u_noise, along * vec2(1.0, 1.0), 0.0).r;
-    float mid = textureAt(u_noise, along * vec2(3.0, 2.0) + 0.3, 0.0).g;
-    float fine = textureAt(u_noise, along * vec2(8.0, 5.0) + 0.6, 0.0).r;
-    float feather = textureAt(u_noise, along * vec2(4.0, 3.0) + vec2(0.0, 0.5), 0.0).a;
-    float torn = textureAt(u_noise, p * 0.9 + 0.2, 0.0).a;
-
-    float wave = turn * 2.0 + (big - 0.5) * 2.6 + (mid - 0.5) * 1.1;
-    float arms = pow(0.5 + 0.5 * cos(wave), 2.2);
-    float disk = exp(-r * 2.7) * smoothstep(1.9, 0.6, r);
-    float clumps = smoothstep(0.30, 0.75, mid * 0.6 + fine * 0.4);
-    vec3 tint = mix(vec3(1.0, 0.74, 0.52), vec3(0.36, 0.52, 1.0), smoothstep(0.04, 0.55, r + (arms - 0.5) * 0.16));
-    vec3 col = tint * disk * (0.16 + 1.75 * arms * (0.35 + 1.0 * clumps));
-
-    // Dust hugs the inside of each arm, with feathers reaching across
-    float lane = pow(0.5 + 0.5 * cos(wave + 1.35), 5.0);
-    float dust = lane * (0.55 + 1.3 * smoothstep(0.35, 0.8, mid)) + 0.95 * smoothstep(0.52, 0.85, feather * 0.6 + torn * 0.45);
-    dust *= smoothstep(0.05, 0.22, r) * smoothstep(1.5, 0.7, r);
-    col *= exp(-dust * vec3(1.15, 1.65, 2.1));
-
-    // Star-forming clouds, pink with hydrogen
-    float nursery = smoothstep(0.62, 0.78, fine * 0.55 + mid * 0.45) * arms * smoothstep(0.12, 0.3, r) * smoothstep(1.2, 0.6, r);
-    col += vec3(1.0, 0.24, 0.42) * nursery * disk * 2.4;
-
-    float bulge = length(vec2(p.x, flat_ * 1.55 / mix(tilt, 1.0, 0.35)));
-    vec3 core = vec3(1.0, 0.78, 0.54) * (exp(-bulge * 10.0) * 1.2 + exp(-bulge * 34.0) * 1.9);
-    col += core * exp(-dust * vec3(0.5, 0.75, 0.95) * smoothstep(-0.02, 0.05, -flat_));
-    // How much of what lies behind shows through
-    return vec4(col, 1.0 - 0.75 * smoothstep(1.2, 0.2, r));
+    return spiral(vec2(p.x, p.y / tilt), p.y, tilt, WIND, 0.0, 0.0);
   }
 
   void main() {
@@ -151,7 +181,7 @@ const COMPOSE_FS = `
     float bend = pow(max(0.0, 1.0 - d / reach), 2.0) * smoothstep(0.0, 0.45, d / reach);
     uv -= away / d * bend * 0.022 * u_pointerOn * vec2(u_resolution.y / u_resolution.x, 1.0);
     uv += (u_pointer / u_resolution - 0.5) * 0.008 * u_pointerOn;
-    gl_FragColor = vec4(texture2D(u_painting, (uv - 0.5) * 0.985 + 0.5).rgb, 1.0);
+    gl_FragColor = vec4(texture2D(u_painting, (uv - 0.5) * ${SHOWN} + 0.5).rgb, 1.0);
   }
 `
 
@@ -177,37 +207,24 @@ const DUST_FS = `
   }
 `
 
-/** Sun-like stars in the bulge, blue giants and pink clusters along the arms */
-function galaxyStars(width: number, height: number) {
-  const random = seeded(31415)
-  const aspect = width / height
-  const [cx, cy, radius] = galaxyPlace(width, height)
+const wide = (random: () => number) =>
+  (random() + random() + random()) / 1.5 - 1
+
+/**
+ * Sun-like stars in the bulge, blue giants along the arms. Eight numbers each:
+ * place in the disc (x, y) and above it, size, light, colour.
+ */
+export function diskStars(random: () => number, count: number) {
   const data: number[] = []
-  const add = (
-    x: number,
-    y: number,
-    size: number,
-    light: number,
-    color: readonly number[],
-  ) => {
-    // Out of the plane of the disc, then turned the way the shader does
-    const c = Math.cos(ANGLE)
-    const s = Math.sin(ANGLE)
-    const px = (c * x - s * y) * radius + cx
-    const py = (s * x + c * y) * radius + cy
-    data.push((px * 2) / aspect, py * 2, size, light, ...color)
-  }
-  const wide = () => (random() + random() + random()) / 1.5 - 1
-  for (let i = 0; i < 9000; i++) {
+  for (let i = 0; i < count; i++) {
     const r = Math.min(1.7, -Math.log(1 - random() * 0.985) * 0.34)
     const inArm = random() < 0.7
     // The shader's arms sit where its winding angle is 0 or half a turn
     const arm = random() < 0.5 ? 0 : Math.PI
     const a = inArm
-      ? arm + Math.log(r + 0.05) * WIND + wide() * (1.15 - 0.3 * r)
+      ? arm + Math.log(r + 0.05) * WIND + wide(random) * (1.15 - 0.3 * r)
       : random() * Math.PI * 2
-    const x = Math.cos(a) * r
-    const y = Math.sin(a) * r * TILT + wide() * 0.025 * Math.exp(-r)
+    const above = wide(random) * 0.025 * Math.exp(-r)
     const young = inArm && r > 0.16
     const giant = Math.pow(random(), 9)
     const color = !young
@@ -217,31 +234,62 @@ function galaxyStars(width: number, height: number) {
         : random() < 0.75
           ? [0.62, 0.76, 1]
           : [1, 0.94, 0.88]
-    add(
-      x,
-      y,
+    data.push(
+      Math.cos(a) * r,
+      Math.sin(a) * r,
+      above,
       0.42 + giant * 0.85,
       (0.16 + random() * 0.3 + giant * 0.5) *
         (young ? Math.min(1, 0.25 + r * 1.3) : r < 0.2 ? 0.2 : 0.5),
-      color,
+      ...color,
     )
   }
-  // Knots of young stars strung along the arms
-  for (let i = 0; i < 70; i++) {
+  return data
+}
+
+/** Knots of young stars strung along the arms, laid out the same way */
+export function diskClusters(random: () => number, count: number) {
+  const data: number[] = []
+  for (let i = 0; i < count; i++) {
     const r = 0.22 + random() * 0.85
-    const a = (i % 2) * Math.PI + Math.log(r + 0.05) * WIND + wide() * 0.32
-    const pink = random() < 0.4
+    const a =
+      (i % 2) * Math.PI + Math.log(r + 0.05) * WIND + wide(random) * 0.32
+    const color = random() < 0.4 ? [1, 0.55, 0.68] : [0.66, 0.8, 1]
     for (let k = 0; k < 14; k++) {
-      const x = Math.cos(a) * r + wide() * 0.022
-      const y = (Math.sin(a) * r + wide() * 0.022) * TILT
-      add(
-        x,
-        y,
+      data.push(
+        Math.cos(a) * r + wide(random) * 0.022,
+        Math.sin(a) * r + wide(random) * 0.022,
+        0,
         0.4 + random() * 0.5,
         0.25 + random() * 0.4,
-        pink ? [1, 0.55, 0.68] : [0.66, 0.8, 1],
+        ...color,
       )
     }
+  }
+  return data
+}
+
+/** The stars of the large galaxy, the same ones every time */
+export function galaxyDisk(random = seeded(31415)) {
+  return [...diskStars(random, 9000), ...diskClusters(random, 70)]
+}
+
+/** Every single star of the painting, where it lies on screen */
+function paintedStars(width: number, height: number) {
+  const random = seeded(31415)
+  const aspect = width / height
+  const [cx, cy, radius] = galaxyPlace(width, height)
+  const c = Math.cos(ANGLE)
+  const s = Math.sin(ANGLE)
+  const data: number[] = []
+  const disk = galaxyDisk(random)
+  for (let i = 0; i < disk.length; i += 8) {
+    const x = disk[i]
+    const y = disk[i + 1] * TILT + disk[i + 2]
+    // Out of the plane of the disc, then turned the way the shader does
+    const px = (c * x - s * y) * radius + cx
+    const py = (s * x + c * y) * radius + cy
+    data.push((px * 2) / aspect, py * 2, ...disk.slice(i + 3, i + 8))
   }
   // A globular cluster, far off in the other corner
   const gx = aspect * 0.405
@@ -300,29 +348,41 @@ function makeStars(): Star[] {
   return stars
 }
 
-export function starsScene(r: Renderer): Scene {
+/** Paints the sky, with its large galaxy or without */
+export function skyPainter(r: Renderer) {
   const paint = r.program(PAINT_FS)
+  return (width: number, height: number, galaxy: boolean) => {
+    const sky = r.target(width, height)
+    r.fill(
+      paint,
+      {
+        u_resolution: [width, height],
+        u_galaxy: galaxy ? galaxyPlace(width, height) : [-99, 0, 0.001],
+      },
+      { u_noise: r.noise() },
+      sky,
+    )
+    return sky
+  }
+}
+
+export const nightStars = (r: Renderer, lens = 1) =>
+  starField(r, makeStars(), 0.3, lens)
+
+export function starsScene(r: Renderer): Scene {
+  const paint = skyPainter(r)
   const compose = r.program(COMPOSE_FS)
   const dust = r.program(DUST_FS, DUST_VS)
   const craft = spacecraft(r, false)
   const { gl } = r
-  const drawStars = starField(r, makeStars(), 0.3, 1)
+  const drawStars = nightStars(r)
   let painting: Target | null = null
 
   return {
     resize(width, height, scale) {
       r.release(painting)
-      painting = r.target(width, height)
-      r.fill(
-        paint,
-        {
-          u_resolution: [width, height],
-          u_galaxy: galaxyPlace(width, height),
-        },
-        { u_noise: r.noise() },
-        painting,
-      )
-      const data = galaxyStars(width, height)
+      painting = paint(width, height, true)
+      const data = paintedStars(width, height)
       const buffer = gl.createBuffer()
       gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
       gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW)

@@ -26,6 +26,7 @@ const SCENES: Record<
 export interface Background {
   /** False while shaders are still compiling. Throws if one of them failed. */
   ready(): boolean
+  prepare(width: number, height: number): void
   resize(width: number, height: number, quality?: number): void
   draw(seconds: number, pointer?: { x: number; y: number; on: number }): void
   dispose(): void
@@ -48,12 +49,18 @@ export function createBackground(
     renderer.dispose()
     return null
   }
+  const fullScale = () =>
+    Math.min(window.devicePixelRatio || 1, maxDpr) * detail
   let scale = 1
 
   return {
     ready: () => renderer.ready(),
+    prepare(width, height) {
+      const s = fullScale()
+      scene.prepare?.(Math.round(width * s), Math.round(height * s), s)
+    },
     resize(width, height, quality = 1) {
-      scale = Math.min(window.devicePixelRatio || 1, maxDpr) * detail * quality
+      scale = fullScale() * quality
       canvas.width = Math.max(1, Math.round(width * scale))
       canvas.height = Math.max(1, Math.round(height * scale))
       scene.resize?.(canvas.width, canvas.height, scale)
@@ -112,10 +119,24 @@ export function backgroundReady(theme: CelestialTheme) {
   }
 }
 
+/** Paints what a compiled theme needs, so that nothing stutters when it starts */
+export function paintBackground(theme: CelestialTheme) {
+  waiting.get(theme)?.prepare(window.innerWidth, window.innerHeight)
+}
+
 let held = false
 /** Stops drawing for as long as something covers the whole page */
 export function holdBackground(hold: boolean) {
   held = hold
+}
+
+let still = false
+/**
+ * While something else moves in front of a theme and has to line up with it,
+ * the theme takes no notice of the pointer. It eases towards it afterwards.
+ */
+export function ignorePointer(ignore: boolean) {
+  still = ignore
 }
 
 /** Runs a theme until the returned function is called */
@@ -179,7 +200,7 @@ export function startBackground(
     seconds += Math.min(elapsed, 100) / 1000
 
     // Ease towards the pointer so nothing ever jumps
-    const at = getPointer()
+    const at = still ? null : getPointer()
     const ease = 1 - Math.exp(-Math.min(elapsed, 100) / 140)
     if (at) {
       if (pointer.on < 0.01) Object.assign(pointer, at)

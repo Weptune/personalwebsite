@@ -1,11 +1,20 @@
 import {
   backgroundReady,
   holdBackground,
+  ignorePointer,
+  paintBackground,
   prepareBackground,
   type CelestialTheme,
 } from '@/lib/backgrounds'
 import { Renderer } from '@/lib/backgrounds/gl'
-import { COVERED, LIFTING, SECONDS, type Act, type Shot } from './act'
+import {
+  COVERED,
+  LIFTING,
+  SECONDS,
+  type Act,
+  type Shot,
+  type Size,
+} from './act'
 import { moonAct } from './moon'
 import { oceanAct } from './ocean'
 import { skyAct } from './sky'
@@ -54,15 +63,32 @@ const getAct = (on: Stage, theme: CelestialTheme) =>
 
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-/** Sets up what a change to this theme needs, while the old one plays on */
-export function warm(theme: CelestialTheme) {
-  prepareBackground(theme)
-  const on = calm() ? null : getStage()
-  if (on) getAct(on, theme)
-}
-
 const nextFrame = () =>
   new Promise<number>((resolve) => requestAnimationFrame(resolve))
+
+/** The size to draw at in this window */
+function fitted(quality = 1): Size {
+  const { innerWidth: w, innerHeight: h, devicePixelRatio: dpr } = window
+  const scale =
+    quality * Math.min(dpr || 1, 2, Math.sqrt(MOST_PIXELS / (w * h)))
+  return {
+    width: Math.max(1, Math.round(w * scale)),
+    height: Math.max(1, Math.round(h * scale)),
+    scale,
+  }
+}
+
+/** Sets up what a change to this theme needs, while the old one plays on */
+export async function warm(theme: CelestialTheme) {
+  prepareBackground(theme)
+  const on = calm() ? null : getStage()
+  if (!on) return
+  const act = getAct(on, theme)
+  while (!on.renderer.ready() || !backgroundReady(theme)) await nextFrame()
+  if (stage !== on) return
+  act.prepare?.(fitted())
+  paintBackground(theme)
+}
 
 /** Resolves when the new theme has drawn its first picture */
 function themeShown() {
@@ -119,7 +145,7 @@ export async function play(theme: CelestialTheme, change: () => void) {
   const on = calm() ? null : getStage()
   if (!on) return fade(change)
   const { canvas, renderer } = on
-  warm(theme)
+  prepareBackground(theme)
   const act = getAct(on, theme)
   while (!renderer.ready() || !backgroundReady(theme)) await nextFrame()
 
@@ -148,16 +174,9 @@ export async function play(theme: CelestialTheme, change: () => void) {
   let size = [0, 0]
   const fit = () => {
     size = [window.innerWidth, window.innerHeight]
-    const [w, h] = size
-    shot.scale =
-      quality *
-      Math.min(
-        window.devicePixelRatio || 1,
-        2,
-        Math.sqrt(MOST_PIXELS / (w * h)),
-      )
-    canvas.width = shot.width = Math.max(1, Math.round(w * shot.scale))
-    canvas.height = shot.height = Math.max(1, Math.round(h * shot.scale))
+    Object.assign(shot, fitted(quality))
+    canvas.width = shot.width
+    canvas.height = shot.height
   }
   const show = (time: number) => {
     shot.time = time
@@ -172,12 +191,19 @@ export async function play(theme: CelestialTheme, change: () => void) {
   let page: Animation[] = []
   try {
     fit()
+    paintBackground(theme)
     show(0)
+    // Reading a pixel waits for whatever that had to paint, so that the clock
+    // starts with nothing left to do
+    const { gl } = renderer
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4))
     canvas.style.pointerEvents = 'auto'
     document.body.append(canvas)
 
     let shown = false
     let slow = 0
+    // The first frame can still carry the time from before that wait
+    await nextFrame()
     let last = await nextFrame()
     const start = last
     for (let time = 0; time < SECONDS && !cut; ) {
@@ -229,6 +255,7 @@ export async function play(theme: CelestialTheme, change: () => void) {
           // Nothing of it can be seen yet, so it need not be drawn
           if (theme !== 'sky') holdBackground(true)
         })
+        ignorePointer(true)
         change()
         last = await nextFrame()
       }
@@ -240,6 +267,7 @@ export async function play(theme: CelestialTheme, change: () => void) {
     }
   } finally {
     holdBackground(false)
+    ignorePointer(false)
     document.removeEventListener('astro:before-swap', onLeave)
     window.removeEventListener('keydown', holdKeys, true)
     page.forEach((part) => part.cancel())

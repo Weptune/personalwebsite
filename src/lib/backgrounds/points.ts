@@ -31,7 +31,7 @@ const STAR_VS = `
   attribute vec4 a_color;  // rgb, spikes
   uniform vec2 u_resolution;
   uniform vec2 u_pointer;
-  uniform float u_pointerOn, u_time, u_scale, u_twinkle, u_lens;
+  uniform float u_pointerOn, u_time, u_scale, u_twinkle, u_lens, u_light;
   uniform vec3 u_hide;     // a disc that covers the stars behind it
   varying vec4 v_color;
   varying float v_extent;
@@ -56,7 +56,7 @@ const STAR_VS = `
     float drawn = max(radius, 0.62);
     brightness *= min(1.0, (radius * radius) / (drawn * drawn));
 
-    brightness *= step(u_hide.z, distance(p, u_hide.xy));
+    brightness *= u_light * step(u_hide.z, distance(p, u_hide.xy));
 
     v_extent = mix(4.5, 26.0, step(0.001, a_color.a));
     gl_PointSize = drawn * v_extent * 2.0;
@@ -80,7 +80,8 @@ const STAR_FS = `
     }
     light *= smoothstep(1.0, 0.55, sqrt(r2) / v_extent);
     vec3 c = v_color.rgb * light + vec3(exp(-r2 * 1.6)) * max(0.0, dot(v_color.rgb, vec3(0.33)) - 0.55) * 0.8;
-    gl_FragColor = vec4(c, 1.0);
+    // Only as solid as it is bright, for a canvas that lets the page through
+    gl_FragColor = vec4(c, max(c.r, max(c.g, c.b)));
   }
 `
 
@@ -117,7 +118,11 @@ export function starField(
     ['a_color', 4, 6],
   ] as const
 
-  return (f: Frame, hide: readonly [number, number, number] = [0, 0, 0]) => {
+  return (
+    f: Frame,
+    hide: readonly [number, number, number] = [0, 0, 0],
+    light = 1,
+  ) => {
     gl.viewport(0, 0, f.width, f.height)
     gl.enable(gl.BLEND)
     gl.blendFunc(gl.ONE, gl.ONE)
@@ -131,6 +136,7 @@ export function starField(
       u_twinkle: twinkle,
       u_lens: lens,
       u_hide: hide,
+      u_light: light,
     })
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
     for (const [name, size, offset] of layout) {
