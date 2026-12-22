@@ -12,7 +12,7 @@ interface SpotifyData {
   progressMs?: number;
   durationMs?: number;
   previewUrl?: string | null;
-  source?: 'spotify' | 'lastfm';
+  source?: 'spotify';
   profileUrl?: string;
 }
 
@@ -311,7 +311,7 @@ export default function SpotifyWidget() {
         <div className="mt-4 space-y-1.5">
           <div className="w-full h-1 bg-muted/40 rounded-full overflow-hidden">
             <div 
-              className="h-full bg-green-500 transition-all duration-300 rounded-full"
+              className="h-full bg-primary transition-all duration-300 rounded-full"
               style={{ width: `${progressPercent}%` }}
             />
           </div>
