@@ -130,6 +130,10 @@ const OPTIONS = ['The Stars', 'The Sun', 'The Ocean', 'The Sky', 'The Moon'] as 
 
     if (!form || !viewBtn || !voteArea || !resultsArea || !changeBtn) return
 
+    // Runs both directly and on astro:page-load, so set up each copy of the poll once
+    if (form.dataset.ready) return
+    form.dataset.ready = 'true'
+
     const f = form
     let pollingIntervalId: any = null
 
@@ -413,37 +417,16 @@ const OPTIONS = ['The Stars', 'The Sun', 'The Ocean', 'The Sky', 'The Moon'] as 
       if (ok) {
         const rows = await fetchResults()
         if (rows && hasVoted()) {
-          const adjusted = adjustGlobalCounts(rows)
-          showResultsUI(adjusted, choice)
+          // Only refresh the numbers: the visitor may have reopened the options by now
+          updateResultsBars(adjustGlobalCounts(rows))
         }
       }
     }
 
-    // Allow selecting or changing vote by clicking radio or label
-    const inputs = f.querySelectorAll('input[type="radio"]')
-    inputs.forEach((input: any) => {
-      input.addEventListener('change', () => {
-        if (input.checked && input.value) {
-          castVote(input.value)
-        }
-      })
-      input.addEventListener('click', () => {
-        if (input.value) {
-          castVote(input.value)
-        }
-      })
-    })
-
-    const labels = f.querySelectorAll('label')
-    labels.forEach((label: any) => {
-      label.addEventListener('click', (e: MouseEvent) => {
-        const radio = label.querySelector('input[type="radio"]') as HTMLInputElement | null
-        if (!radio) return
-        if (e.target !== radio) {
-          radio.checked = true
-          castVote(radio.value)
-        }
-      })
+    // A click on the label or an arrow key also fires `click` on the radio, and so does
+    // picking the current choice again, so this one listener casts each vote exactly once
+    f.querySelectorAll<HTMLInputElement>('input[type="radio"]').forEach((input) => {
+      input.addEventListener('click', () => castVote(input.value))
     })
 
     viewBtn.onclick = async () => {
@@ -516,8 +499,8 @@ const OPTIONS = ['The Stars', 'The Sun', 'The Ocean', 'The Sky', 'The Moon'] as 
 
         fetchResults().then((rows) => {
           if (rows && hasVoted()) {
-            const adjusted = adjustGlobalCounts(rows)
-            showResultsUI(adjusted, currentChoice)
+            // Only refresh the numbers: the visitor may have reopened the options by now
+            updateResultsBars(adjustGlobalCounts(rows))
           }
         }).catch(() => {})
       }
