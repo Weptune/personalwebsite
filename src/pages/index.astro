@@ -69,28 +69,38 @@ const recentThoughts = await getRecentPosts(SITE.featuredPostCount)
   </div>
 
   <script>
+    import type { CelestialTheme } from '@/lib/backgrounds'
+    import { changeTheme, savedTheme, warmTheme } from '@/lib/celestial-theme'
+
+    const THEMES: [CelestialTheme, string][] = [
+      ['stars', 'The Stars'],
+      ['sun', 'The Sun'],
+      ['ocean', 'The Ocean'],
+      ['sky', 'The Sky'],
+      ['moon', 'The Moon']
+    ]
+    function nextTheme() {
+      const now = THEMES.findIndex(([theme]) => theme === savedTheme())
+      return THEMES[(now + 1) % THEMES.length]
+    }
+    const isHint = (e: Event) => (e.target as HTMLElement)?.closest?.('#theme-switch-hint')
+
     document.addEventListener('click', (e) => {
-      const btn = (e.target as HTMLElement)?.closest('#theme-switch-hint')
-      if (!btn) return
+      if (!isHint(e)) return
       e.preventDefault()
-
-      const themes = ['stars', 'sun', 'ocean', 'sky', 'moon']
-      const themeToChoice: Record<string, string> = {
-        stars: 'The Stars',
-        sun: 'The Sun',
-        ocean: 'The Ocean',
-        sky: 'The Sky',
-        moon: 'The Moon'
-      }
-      const current = localStorage.getItem('celestial-theme') || 'stars'
-      const idx = themes.indexOf(current)
-      const next = themes[(idx + 1) % themes.length]
-
-      localStorage.setItem('celestial-theme', next)
-      localStorage.setItem('poll-choice', themeToChoice[next])
-      document.documentElement.setAttribute('data-celestial-theme', next)
-      document.dispatchEvent(new CustomEvent('celestial-theme-change', { detail: { theme: next } }))
-      window.location.reload()
+      const [theme, choice] = nextTheme()
+      changeTheme(theme, () => localStorage.setItem('poll-choice', choice))
+    })
+    // Touch screens give no warning before a tap, so get the next one ready while the page is idle
+    const prepareNext = () =>
+      window.setTimeout(() => {
+        if (document.getElementById('theme-switch-hint')) warmTheme(nextTheme()[0])
+      }, 3000)
+    prepareNext()
+    document.addEventListener('celestial-theme-change', prepareNext)
+    // Have the animation ready by the time the button is clicked
+    document.addEventListener('pointerover', (e) => {
+      if (isHint(e)) warmTheme(nextTheme()[0])
     })
 
     function syncStargazingLink() {
