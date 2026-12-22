@@ -8,6 +8,7 @@ export const SITE: Site = {
   author: 'Abhinav',
   locale: 'en-US',
   featuredPostCount: 2,
+  recentWorkPerSection: 2,
   postsPerPage: 3,
 }
 
