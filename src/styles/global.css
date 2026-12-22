@@ -377,6 +377,16 @@ body {
       color-mix(in oklch, var(--background) 78%, transparent)
     ),
     url('/static/about-bg.gif');
+  background-image:
+    linear-gradient(
+      180deg,
+      color-mix(in oklch, var(--background) 55%, transparent),
+      color-mix(in oklch, var(--background) 78%, transparent)
+    ),
+    image-set(
+      url('/static/about-bg.avif') type('image/avif'),
+      url('/static/about-bg.gif') type('image/gif')
+    );
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
@@ -601,6 +611,16 @@ body {
       rgba(6, 3, 1, 0.82)
     ),
     url('/static/sun-about-bg.gif') !important;
+  background-image:
+    linear-gradient(
+      180deg,
+      rgba(6, 3, 1, 0.55),
+      rgba(6, 3, 1, 0.82)
+    ),
+    image-set(
+      url('/static/sun-about-bg.avif') type('image/avif'),
+      url('/static/sun-about-bg.gif') type('image/gif')
+    ) !important;
   filter: none !important;
 }
 
@@ -612,6 +632,16 @@ body {
       color-mix(in oklch, var(--background) 78%, transparent)
     ),
     url('/static/stars-about-bg.gif') !important;
+  background-image:
+    linear-gradient(
+      180deg,
+      color-mix(in oklch, var(--background) 55%, transparent),
+      color-mix(in oklch, var(--background) 78%, transparent)
+    ),
+    image-set(
+      url('/static/stars-about-bg.avif') type('image/avif'),
+      url('/static/stars-about-bg.gif') type('image/gif')
+    ) !important;
   filter: none !important;
 }
 
@@ -727,6 +757,16 @@ body {
       color-mix(in oklch, var(--background) 78%, transparent)
     ),
     url('/static/about-bg.gif') !important;
+  background-image:
+    linear-gradient(
+      180deg,
+      color-mix(in oklch, var(--background) 55%, transparent),
+      color-mix(in oklch, var(--background) 78%, transparent)
+    ),
+    image-set(
+      url('/static/about-bg.avif') type('image/avif'),
+      url('/static/about-bg.gif') type('image/gif')
+    ) !important;
   filter: none !important;
 }
 
@@ -910,6 +950,16 @@ body {
       rgba(1, 6, 12, 0.88)
     ),
     url('/static/ocean-about-bg.gif') !important;
+  background-image:
+    linear-gradient(
+      180deg,
+      rgba(2, 12, 18, 0.55),
+      rgba(1, 6, 12, 0.88)
+    ),
+    image-set(
+      url('/static/ocean-about-bg.avif') type('image/avif'),
+      url('/static/ocean-about-bg.gif') type('image/gif')
+    ) !important;
   filter: none !important;
 }
 
@@ -1162,6 +1212,16 @@ body {
       rgba(6, 2, 6, 0.88)
     ),
     url('/static/sky-about-bg.gif') !important;
+  background-image:
+    linear-gradient(
+      180deg,
+      rgba(12, 4, 10, 0.55),
+      rgba(6, 2, 6, 0.88)
+    ),
+    image-set(
+      url('/static/sky-about-bg.avif') type('image/avif'),
+      url('/static/sky-about-bg.gif') type('image/gif')
+    ) !important;
   filter: none !important;
 }
 

@@ -1,4 +1,5 @@
 ---
+import 'katex/dist/katex.min.css'
 import GlowToggle from '@/components/GlowToggle.astro'
 import Breadcrumbs from '@/components/Breadcrumbs.astro'
 import PostFeedback from '@/components/PostFeedback.astro'
@@ -107,6 +108,8 @@ const showTOC = tocSections.length > 0 && tocSections.some((s) => s.headings.len
             alt={post.data.title}
             width={1200}
             height={1000}
+            widths={[384, 640, 768, 1200]}
+            sizes="(min-width: 640px) 384px, 320px"
             class="max-w-xs sm:max-w-sm max-h-[420px] w-auto h-auto rounded-lg object-contain shadow-md"
           />
         </div>
