@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react'
-import OceanDescent from './OceanDescent'
-import SolarStorm from './SolarStorm'
-import StarHyperspace from './StarHyperspace'
-import SkyGlider from './SkyGlider'
-import LunarTransit from './LunarTransit'
+import { lazy, Suspense, useEffect, useState } from 'react'
+
+// Each voyage is its own chunk, so visitors only download the one they open
+const OceanDescent = lazy(() => import('./OceanDescent'))
+const SolarStorm = lazy(() => import('./SolarStorm'))
+const StarHyperspace = lazy(() => import('./StarHyperspace'))
+const SkyGlider = lazy(() => import('./SkyGlider'))
+const LunarTransit = lazy(() => import('./LunarTransit'))
 
 type CelestialTheme = 'stars' | 'sun' | 'ocean' | 'sky' | 'moon'
 
@@ -38,6 +40,29 @@ function persistTheme(theme: CelestialTheme) {
   document.documentElement.setAttribute('data-celestial-theme', theme)
   localStorage.setItem('celestial-theme', theme)
   document.title = `${THEME_LABELS[theme]} · stargazing`
+}
+
+function LoadingVoyage() {
+  return (
+    <div className="fixed inset-0 flex items-center justify-center bg-[#010810]">
+      <p className="font-mono text-xs uppercase tracking-[0.3em] text-white/35">Loading voyage…</p>
+    </div>
+  )
+}
+
+function Voyage({ theme }: { theme: CelestialTheme }) {
+  switch (theme) {
+    case 'ocean':
+      return <OceanDescent />
+    case 'sun':
+      return <SolarStorm />
+    case 'sky':
+      return <SkyGlider />
+    case 'moon':
+      return <LunarTransit />
+    default:
+      return <StarHyperspace />
+  }
 }
 
 export default function SpacePlayground() {
@@ -75,24 +100,11 @@ export default function SpacePlayground() {
     }
   }, [])
 
-  if (!theme) {
-    return (
-      <div className="fixed inset-0 flex items-center justify-center bg-[#010810]">
-        <p className="font-mono text-xs uppercase tracking-[0.3em] text-white/35">Loading voyage…</p>
-      </div>
-    )
-  }
+  if (!theme) return <LoadingVoyage />
 
-  switch (theme) {
-    case 'ocean':
-      return <OceanDescent />
-    case 'sun':
-      return <SolarStorm />
-    case 'sky':
-      return <SkyGlider />
-    case 'moon':
-      return <LunarTransit />
-    default:
-      return <StarHyperspace />
-  }
+  return (
+    <Suspense fallback={<LoadingVoyage />}>
+      <Voyage theme={theme} />
+    </Suspense>
+  )
 }

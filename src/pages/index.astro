@@ -153,6 +153,6 @@ const recentThoughts = await getRecentPosts(SITE.featuredPostCount)
 
   <!-- Spotify Currently Playing Status -->
   <section class="fade-in-up-soft">
-    <SpotifyWidget client:load />
+    <SpotifyWidget client:visible={{ rootMargin: '600px' }} />
   </section>
 </Layout>

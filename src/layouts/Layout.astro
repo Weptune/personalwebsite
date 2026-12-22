@@ -1,7 +1,7 @@
 ---
 import '@/styles/global.css'
 import '@/styles/typography.css'
-import 'katex/dist/katex.min.css'
+import '@/styles/playfair.css'
 
 import CursorTrail from '@/components/CursorTrail.astro'
 import Footer from '@/components/Footer.astro'
@@ -26,14 +26,17 @@ const { class: className } = Astro.props
 >
   <Head>
     <link
-      href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&display=swap"
-      rel="stylesheet"
+      rel="preload"
+      href="/fonts/PlayfairDisplay-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
     />
     <slot name="head" />
   </Head>
   <body class="flex h-fit min-h-screen flex-col font-sans overflow-x-hidden w-full bg-background" style="background-color: var(--deep-space-2, #030006);">
     <CursorTrail />
-    <div id="celestial-bg" class="pointer-events-none fixed inset-0 z-0 bg-[var(--deep-space-2,#030006)] will-change-transform [transform:translateZ(0)] [contain:paint]" aria-hidden="true">
+    <div id="celestial-bg" transition:persist="celestial-bg" class="pointer-events-none fixed inset-0 z-0 bg-[var(--deep-space-2,#030006)] will-change-transform [transform:translateZ(0)] [contain:paint]" aria-hidden="true">
       <canvas
         id="starfield-webgl"
         class="absolute inset-0 h-full w-full opacity-0 transition-opacity duration-1000"
@@ -68,6 +71,7 @@ const { class: className } = Astro.props
       let currentTheme = 'stars'
       let starfieldCleanup = null
       let webglCleanup = null
+      let activeCanvas = null
 
       function getWebGLScale() {
         const dpr = Math.min(window.devicePixelRatio || 1, 1.25)
@@ -2350,7 +2354,7 @@ const { class: className } = Astro.props
         document.addEventListener('celestial-theme-change', onThemeChange)
         document.addEventListener('mousemove', onMouseMove, { passive: true })
         document.addEventListener('click', onClick)
-        document.addEventListener('visibilitychange', () => {
+        const onVisibilityChange = () => {
           paused = document.hidden
           if (!document.hidden) {
             const webglCanvas = document.getElementById('starfield-webgl')
@@ -2361,7 +2365,8 @@ const { class: className } = Astro.props
               }
             }
           }
-        })
+        }
+        document.addEventListener('visibilitychange', onVisibilityChange)
 
         function resize() {
           width = window.innerWidth
@@ -3225,6 +3230,7 @@ const { class: className } = Astro.props
           document.removeEventListener('celestial-theme-change', onThemeChange)
           document.removeEventListener('mousemove', onMouseMove)
           document.removeEventListener('click', onClick)
+          document.removeEventListener('visibilitychange', onVisibilityChange)
           cancelAnimationFrame(frameId)
         }
       }
@@ -3309,10 +3315,23 @@ const { class: className } = Astro.props
           }
         }
 
+        activeCanvas = document.getElementById('starfield')
         starfieldCleanup = startStarfield()
       }
 
-      document.addEventListener('astro:page-load', setupStarfield)
+      // The background persists across navigations, so only restart it when it
+      // isn't already running on this canvas with the saved theme
+      function ensureStarfield() {
+        const theme = localStorage.getItem('celestial-theme') || 'stars'
+        if (
+          starfieldCleanup &&
+          theme === currentTheme &&
+          document.getElementById('starfield') === activeCanvas
+        ) return
+        setupStarfield()
+      }
+
+      document.addEventListener('astro:page-load', ensureStarfield)
       setupStarfield()
 
       document.addEventListener('astro:after-swap', () => {

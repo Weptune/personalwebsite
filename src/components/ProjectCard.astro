@@ -28,6 +28,8 @@ const { project } = Astro.props
             alt={project.data.name}
             width={1200}
             height={630}
+            widths={[256, 512, 768, 1024, 1200]}
+            sizes="(min-width: 640px) 256px, calc(100vw - 66px)"
             class="object-cover rounded-md"
           />
         </div>
