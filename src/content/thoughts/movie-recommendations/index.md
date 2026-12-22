@@ -2,6 +2,7 @@
 title: Give me movie recommendations
 description: Site inauguration note.
 date: 2026-02-24
+image: './cover.jpg'
 tags: ['meta']
 ---
 

@@ -2,6 +2,7 @@
 title: "i dont get why self fulfillment is treated as the ultimate goal of life"
 description: "on public service, zero-sum mindsets, hyper-consumption, and why personal fulfillment alone feels empty"
 date: 2026-12-22
+image: './cover.jpg'
 tags: ['philosophy', 'culture', 'politics']
 ---
 

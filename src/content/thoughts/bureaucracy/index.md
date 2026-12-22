@@ -2,6 +2,7 @@
 title: the unending bureaucracy present in indian systems
 description: Site inauguration note.
 date: 2026-06-02
+image: './cover.jpg'
 tags: ['politics']
 ---
 

@@ -2,6 +2,7 @@
 title: "all i really wish to be is impressive"
 description: "a reflection on ambition, work, originality, and wanting the things you make to matter"
 date: 2026-12-02
+image: './cover.jpg'
 tags: ['philosophy', 'culture', 'politics']
 ---
 

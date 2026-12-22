@@ -2,6 +2,7 @@
 title: Reflexivity and Plural Modernity in Samskara, Hayavadana, and The Cat and Shakespeare
 description: a
 date: 2026-02-26
+image: './cover.jpg'
 tags: ['literature', 'philosophy', 'culture']
 ---
 

@@ -2,6 +2,7 @@
 title: Weathering
 description: Site inauguration note.
 date: 2026-05-18
+image: './cover.jpg'
 tags: ['literature']
 readingTimeOverride: '3 min read'
 ---

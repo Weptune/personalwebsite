@@ -2,6 +2,7 @@
 title: Vanity in Fashion Culture
 description: vanity in fashion culture.
 date: 2026-05-30
+image: './cover.jpg'
 tags: ['culture']
 ---
 

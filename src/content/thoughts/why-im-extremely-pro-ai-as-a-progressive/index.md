@@ -2,6 +2,7 @@
 title: 'why im extremely pro-ai as a progressive'
 description: 'on unsteered recursive self improvement, the commodification of intelligence, human agency, and why anti-ai sentiment misses the actual existential stakes'
 date: 2026-12-05
+image: './cover.jpg'
 tags: ['ai', 'politics', 'philosophy']
 ---
 

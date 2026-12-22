@@ -2,6 +2,7 @@
 title: '"why are stem students considered smarter than arts students?"'
 description: Site inauguration note.
 date: 2026-06-05
+image: './cover.jpg'
 tags: ['culture', 'politics']
 ---
 

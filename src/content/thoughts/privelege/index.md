@@ -2,6 +2,7 @@
 title: privilege
 description: Site inauguration note.
 date: 2026-04-27
+image: './cover.jpg'
 tags: ['politics']
 ---
 

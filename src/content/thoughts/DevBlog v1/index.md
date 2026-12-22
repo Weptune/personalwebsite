@@ -2,6 +2,7 @@
 title: DevBlog v1
 description: DevBlog v1
 date: 2026-02-27
+image: './cover.jpg'
 tags: ['meta']
 ---
 

@@ -2,6 +2,7 @@
 title: Welcome to my website
 description: Site inauguration note.
 date: 2026-02-23
+image: './cover.jpg'
 tags: ['meta']
 ---
 
