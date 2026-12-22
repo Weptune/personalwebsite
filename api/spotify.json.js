@@ -20,11 +20,15 @@ export default async function handler(req, res) {
 
   try {
     const lastfmRes = await fetch(
-      `https://ws.audioscrobbler.com/2.0/?method=user.getrecenttracks&user=${lastfm_username}&api_key=${lastfm_api_key}&format=json&limit=1`
+      `https://ws.audioscrobbler.com/2.0/?method=user.getrecenttracks&user=${encodeURIComponent(lastfm_username.trim())}&api_key=${encodeURIComponent(lastfm_api_key.trim())}&format=json&limit=1`,
+      // Last.fm asks every client to identify itself
+      { headers: { 'User-Agent': 'personal-site-now-playing/1.0' } }
     );
 
     if (!lastfmRes.ok) {
-      return res.status(200).json({ isPlaying: false, error: `Last.fm API returned status ${lastfmRes.status}` });
+      // Last.fm's own code says why: 10 invalid key, 17 private listening history, 26 suspended key
+      const { error: lastfmCode } = await lastfmRes.json().catch(() => ({}));
+      return res.status(200).json({ isPlaying: false, error: `Last.fm API returned status ${lastfmRes.status}`, lastfmCode });
     }
 
     const lastfmData = await lastfmRes.json();
