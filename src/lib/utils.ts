@@ -13,6 +13,12 @@ export function formatDate(date: Date) {
   }).format(date)
 }
 
+// Albums and movies are often logged with a score before the review is written
+export function hasReview(body: string | undefined): boolean {
+  const text = body?.trim() ?? ''
+  return text !== '' && text !== 'Review coming soon.'
+}
+
 export function calculateWordCountFromHtml(
   html: string | null | undefined,
 ): number {

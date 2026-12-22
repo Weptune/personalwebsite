@@ -58,10 +58,10 @@
     text-shadow: 0 0 4px rgba(255, 255, 255, 0.7), 0 0 14px rgba(255, 255, 255, 0.4), 0 0 20px rgba(255, 255, 255, 0.2) !important;
   }
 
-  /* When text glow is disabled: strip all text glow across all elements */
-  [data-text-glow='off'] *,
-  [data-text-glow='off'] *::before,
-  [data-text-glow='off'] *::after {
+  /* When text glow is off (the default): strip it from written content only */
+  [data-text-glow='off'] .prose *,
+  [data-text-glow='off'] .prose *::before,
+  [data-text-glow='off'] .prose *::after {
     text-shadow: none !important;
   }
 

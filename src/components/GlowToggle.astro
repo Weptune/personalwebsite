@@ -16,8 +16,8 @@ const { class: className = '' } = Astro.props
   title="Toggle text glow"
   aria-label="Toggle text glow"
 >
-  <span data-glow-dot class="size-1.5 rounded-full bg-primary transition-all group-hover:scale-125"></span>
-  <span class="text-[11px]">glow: <span data-glow-label class="text-foreground font-semibold">on</span></span>
+  <span data-glow-dot class="size-1.5 rounded-full bg-muted-foreground/40 transition-all group-hover:scale-125"></span>
+  <span class="text-[11px]">glow: <span data-glow-label class="text-foreground font-semibold">off</span></span>
 </button>
 
 <script>
@@ -43,7 +43,7 @@ const { class: className = '' } = Astro.props
     if (!btn) return
     e.preventDefault()
 
-    const current = document.documentElement.getAttribute('data-text-glow') || 'on'
+    const current = document.documentElement.getAttribute('data-text-glow') || 'off'
     const next = current === 'off' ? 'on' : 'off'
     document.documentElement.setAttribute('data-text-glow', next)
     localStorage.setItem('text-glow', next)

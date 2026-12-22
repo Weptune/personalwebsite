@@ -3,6 +3,7 @@ import Breadcrumbs from '@/components/Breadcrumbs.astro'
 import PageHead from '@/components/PageHead.astro'
 import Search from '@/components/Search'
 import Layout from '@/layouts/Layout.astro'
+import { hasReview } from '@/lib/utils'
 import { Image } from 'astro:assets'
 import { getCollection, render } from 'astro:content'
 
@@ -107,29 +108,29 @@ const searchData = categoryMovies.map((movie) => ({
           <li>
             <a
               href={`/movies/${movie.id}`}
-              class="group bg-background/40 hover:bg-muted/40 block rounded-xl border p-4 transition-all duration-500 ease-out hover:-translate-y-1 sm:p-5"
+              class="group bg-background/85 hover:bg-muted/85 block rounded-xl border p-4 transition-all duration-500 ease-out hover:-translate-y-1 sm:p-5"
             >
-              <div class="grid grid-cols-[auto,1fr] items-start gap-4 sm:gap-6">
+              <div class="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-4 sm:gap-6">
                 {movie.data.image ? (
                   <Image
                     src={movie.data.image}
                     alt={movie.data.title}
                     width={360}
                     height={540}
-                    class="h-32 w-24 rounded-sm object-cover shadow-lg sm:h-40 sm:w-28"
+                    class="h-28 w-20 rounded-sm object-cover shadow-lg sm:h-40 sm:w-28"
                   />
                 ) : (
-                  <div class="border-border/70 bg-muted/10 text-muted-foreground flex h-32 w-24 items-center justify-center rounded-sm border text-[0.6rem] tracking-[0.24em] uppercase sm:h-40 sm:w-28">
+                  <div class="border-border/70 bg-muted/10 text-muted-foreground flex h-28 w-20 items-center justify-center rounded-sm border text-[0.6rem] tracking-[0.24em] uppercase sm:h-40 sm:w-28">
                     film
                   </div>
                 )}
 
                 <div class="flex flex-col gap-2">
                   <div>
-                    <h3 class="text-lg font-medium tracking-[0.16em] uppercase">
+                    <h3 class="text-base font-medium tracking-[0.08em] uppercase sm:text-lg sm:tracking-[0.16em]">
                       {movie.data.title}
                     </h3>
-                    <p class="text-muted-foreground text-xs tracking-[0.2em] uppercase">
+                    <p class="text-muted-foreground text-xs tracking-[0.1em] uppercase sm:tracking-[0.2em]">
                       {movie.data.year ?? 'Unknown year'}
                       {movie.data.directors &&
                         movie.data.directors.length > 0 && (
@@ -139,7 +140,7 @@ const searchData = categoryMovies.map((movie) => ({
                         <> &bull; {movie.data.runtimeMinutes} min</>
                       )}
                       {movie.data.date && (
-                        <> &bull; {formatDDMMYYYY(movie.data.date)}</>
+                        <> &bull; <span class="whitespace-nowrap">{formatDDMMYYYY(movie.data.date)}</span></>
                       )}
                     </p>
                   </div>
@@ -159,9 +160,11 @@ const searchData = categoryMovies.map((movie) => ({
                 </div>
               </div>
 
-              <article class="prose small text-foreground/90 mt-4 max-w-none text-sm">
-                <movie.Content />
-              </article>
+              {hasReview(movie.body) && (
+                <article class="prose small text-foreground/90 mt-4 max-w-none text-sm *:last:mb-0">
+                  <movie.Content />
+                </article>
+              )}
             </a>
           </li>
         ))}
